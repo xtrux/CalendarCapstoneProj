@@ -120,6 +120,10 @@
 
       <div class="d-flex align-items-center gap-2">
         {{-- Week10:CreateEvent. --}}
+                <button type="button" class="btn btn-primary text-nowrap" data-bs-toggle="modal"
+          data-bs-target="#createEventModal">
+          + Create Event
+        </button>
         <form method="GET" action="/group/{{ $group->id }}/calendar" class="d-flex gap-1" role="search">
           @if ($filtered)
             @foreach ($selectedIds as $id)
@@ -210,6 +214,70 @@
       <span><span class="legend-swatch status-half me-2"></span>Some {{ $who }} busy</span>
       <span><span class="legend-swatch status-allBusy me-2"></span>All {{ $who }} busy</span>
     </div>
+        <div class="modal fade" id="createEventModal" tabindex="-1" aria-labelledby="createEventModalLabel"
+      aria-hidden="true" data-day-url="/group/{{ $group->id }}/calendar">
+      <div class="modal-dialog modal-dialog-centered modal-fullscreen-sm-down">
+        <div class="modal-content">
+          <form action="/group/{{ $group->id }}/events" method="POST">
+            @csrf
+            <div class="modal-header">
+              <h2 class="modal-title h5" id="createEventModalLabel">Create Event</h2>
+              <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <div class="modal-body">
+              <div class="mb-3">
+                <label for="eventDate" class="form-label">Date</label>
+                <input type="date" id="eventDate" name="event_date" required
+                  min="{{ today()->format('Y-m-d') }}"
+                  value="{{ old('event_date', $selectedDate?->format('Y-m-d')) }}"
+                  class="form-control @error('event_date') is-invalid @enderror">
+                @error('event_date')
+                  <div class="invalid-feedback">{{ $message }}</div>
+                @enderror
+              </div>
+
+              <ul id="eventMembers" class="list-group list-group-flush mb-2" aria-label="Who is free that day"></ul>
+              <p id="eventBlockedReason" class="small text-body-secondary" aria-live="polite"></p>
+
+              <div class="mb-3">
+                <label for="eventName" class="form-label">Event name</label>
+                <input type="text" id="eventName" name="event_name" maxlength="100" required
+                  value="{{ old('event_name') }}"
+                  class="form-control @error('event_name') is-invalid @enderror">
+                @error('event_name')
+                  <div class="invalid-feedback">{{ $message }}</div>
+                @enderror
+              </div>
+
+              <div class="mb-0">
+                <label for="eventDescription" class="form-label">
+                  Description <span class="text-body-secondary small">(optional)</span>
+                </label>
+                <textarea id="eventDescription" name="event_description" rows="3" maxlength="1000"
+                  class="form-control @error('event_description') is-invalid @enderror">{{ old('event_description') }}</textarea>
+                @error('event_description')
+                  <div class="invalid-feedback">{{ $message }}</div>
+                @enderror
+              </div>
+            </div>
+
+            <div class="modal-footer">
+              <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+              <button type="submit" id="eventSubmit" class="btn btn-primary" disabled>Create event</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    @if ($errors->hasAny(['event_date', 'event_name', 'event_description']))
+      <script>
+        document.addEventListener('DOMContentLoaded', () => {
+          new bootstrap.Modal(document.getElementById('createEventModal')).show();
+        });
+      </script>
+    @endif
     @if ($dayDetails)
       <div class="card mt-4 mx-auto" style="max-width: 420px;">
         <div class="card-body">
@@ -227,22 +295,7 @@
               </li>
             @endforeach
           </ul>
-                    <div class="mt-3">
-            @if ($eventBlockedReason === null)
-              <button type="button" class="btn btn-primary w-100"
-                data-bs-toggle="modal" data-bs-target="#createEventModal">
-                Create event
-              </button>
-            @else
-              <button type="button" class="btn btn-secondary w-100" disabled
-                aria-describedby="event-blocked-reason">
-                Create event
-              </button>
-              <p id="event-blocked-reason" class="small text-body-secondary mt-2 mb-0">
-                {{ $eventBlockedReason }}
-              </p>
-            @endif
-          </div>
+           
         </div>
       </div>
     @endif
