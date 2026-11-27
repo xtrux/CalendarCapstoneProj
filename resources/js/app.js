@@ -3,17 +3,22 @@
 // day and only enable "Create event" if everyone is free. The server checks
 // again when the form is submitted, so this is just for the user's benefit.
 
+let eventDayRequest = 0; // increases each lookup so late answers can be ignored
+let eventDayTimer = null;
+
 async function loadEventDay(modal) {
   const dateInput = modal.querySelector('#eventDate');
   const list = modal.querySelector('#eventMembers');
   const reason = modal.querySelector('#eventBlockedReason');
   const submit = modal.querySelector('#eventSubmit');
   const date = dateInput.value;
+  const thisRequest = ++eventDayRequest;
 
   list.replaceChildren();
   reason.textContent = '';
   submit.disabled = true;
 
+  // value is '' while a typed date is incomplete or impossible (e.g. Feb 31)
   if (!date) {
     reason.textContent = 'Pick a date to see who is free.';
     return;
@@ -22,19 +27,28 @@ async function loadEventDay(modal) {
     reason.textContent = "You can't create an event in the past.";
     return;
   }
-
-  // No users[] filter here: an event needs the whole group free.
-  const response = await fetch(`${modal.dataset.dayUrl}?date=${encodeURIComponent(date)}`, {
-    headers: { Accept: 'application/json' },
-  });
-  if (!response.ok) {
-    reason.textContent = 'Could not load that day. Try again.';
+  if (date > dateInput.max) {
+    reason.textContent = 'Pick a date before 2101.';
     return;
   }
-  const { members } = await response.json();
 
-  // The user may have picked another date while we were waiting.
-  if (dateInput.value !== date) return;
+  reason.textContent = 'Checking who is free…';
+
+  let members;
+  try {
+    // No users[] filter here: an event needs the whole group free.
+    const response = await fetch(`${modal.dataset.dayUrl}?date=${encodeURIComponent(date)}`, {
+      headers: { Accept: 'application/json' },
+    });
+    if (!response.ok) throw new Error(response.status);
+    ({ members } = await response.json());
+  } catch {
+    if (thisRequest === eventDayRequest) reason.textContent = 'Could not load that day. Try again.';
+    return;
+  }
+
+  // A newer lookup started while this one was waiting; let that one win.
+  if (thisRequest !== eventDayRequest) return;
 
   for (const member of members) {
     const item = document.createElement('li');
@@ -64,6 +78,15 @@ document.addEventListener('show.bs.modal', (event) => {
   if (event.target.id === 'createEventModal') loadEventDay(event.target);
 });
 
-document.addEventListener('change', (event) => {
-  if (event.target.id === 'eventDate') loadEventDay(event.target.closest('.modal'));
-});
+// 'input' fires on every keystroke; 'change' covers the date picker.
+// Wait 300 ms after the last one so typing a year doesn't send 4 requests.
+for (const type of ['input', 'change']) {
+  document.addEventListener(type, (event) => {
+    if (event.target.id !== 'eventDate') return;
+
+    const modal = event.target.closest('.modal');
+    modal.querySelector('#eventSubmit').disabled = true; // off until the new date is checked
+    clearTimeout(eventDayTimer);
+    eventDayTimer = setTimeout(() => loadEventDay(modal), 300);
+  });
+}

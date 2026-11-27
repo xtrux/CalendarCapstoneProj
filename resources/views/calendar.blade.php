@@ -120,7 +120,7 @@
 
       <div class="d-flex align-items-center gap-2">
         {{-- Week10:CreateEvent. --}}
-                <button type="button" class="btn btn-primary text-nowrap" data-bs-toggle="modal"
+        <button type="button" class="btn btn-primary text-nowrap" data-bs-toggle="modal"
           data-bs-target="#createEventModal">
           + Create Event
         </button>
@@ -214,7 +214,7 @@
       <span><span class="legend-swatch status-half me-2"></span>Some {{ $who }} busy</span>
       <span><span class="legend-swatch status-allBusy me-2"></span>All {{ $who }} busy</span>
     </div>
-        <div class="modal fade" id="createEventModal" tabindex="-1" aria-labelledby="createEventModalLabel"
+    <div class="modal fade" id="createEventModal" tabindex="-1" aria-labelledby="createEventModalLabel"
       aria-hidden="true" data-day-url="/group/{{ $group->id }}/calendar">
       <div class="modal-dialog modal-dialog-centered modal-fullscreen-sm-down">
         <div class="modal-content">
@@ -228,8 +228,8 @@
             <div class="modal-body">
               <div class="mb-3">
                 <label for="eventDate" class="form-label">Date</label>
-                <input type="date" id="eventDate" name="event_date" required
-                  min="{{ today()->format('Y-m-d') }}"
+                <input type="date" id="eventDate" name="event_date" required min="{{ today()->format('Y-m-d') }}"
+                   max="2100-12-31"
                   value="{{ old('event_date', $selectedDate?->format('Y-m-d')) }}"
                   class="form-control @error('event_date') is-invalid @enderror">
                 @error('event_date')
@@ -243,8 +243,7 @@
               <div class="mb-3">
                 <label for="eventName" class="form-label">Event name</label>
                 <input type="text" id="eventName" name="event_name" maxlength="100" required
-                  value="{{ old('event_name') }}"
-                  class="form-control @error('event_name') is-invalid @enderror">
+                  value="{{ old('event_name') }}" class="form-control @error('event_name') is-invalid @enderror">
                 @error('event_name')
                   <div class="invalid-feedback">{{ $message }}</div>
                 @enderror
@@ -295,7 +294,7 @@
               </li>
             @endforeach
           </ul>
-           
+
         </div>
       </div>
     @endif
