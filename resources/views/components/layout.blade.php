@@ -187,6 +187,7 @@
     </div>
   </div>
   <script>
+    // dark mode toggle
     if (!window.themeToggleBound) {
       window.themeToggleBound = true;
 

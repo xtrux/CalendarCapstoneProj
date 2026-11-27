@@ -120,19 +120,28 @@ describe('Marking availability (F4)', () => {
 describe('Colours, filter and date search with two members (F4.4, F4.1, F4.3)', () => {
   // Member marks Nov 10 busy; admin is free. Ends logged in as the admin
   // on November 2026.
-  beforeEach(() => {
+    beforeEach(() => {
     cy.setupGroupWithMember().then((ctx) => {
       cy.wrap(ctx).as('ctx');
+      const calendar = `/group/${ctx.groupId}/calendar?year=2026&month=11`;
 
+      // Member marks Nov 10 busy.
       cy.logout();
+      cy.url().should('eq', Cypress.config().baseUrl + '/');
       cy.loginAs(ctx.member.email, ctx.member.password);
-      cy.visit(`/group/${ctx.groupId}/calendar?year=2026&month=11`);
+      cy.url().should('eq', Cypress.config().baseUrl + '/'); // wait for login to finish
+      cy.visit(calendar);
+      cy.contains('h1', 'November 2026');                   // make sure it's the calendar
       cy.dayCell('2026-11-10').click();
       cy.dayCell('2026-11-10').should('contain', "You're busy");
-      cy.logout();
 
+      // Back to the admin.
+      cy.logout();
+      cy.url().should('eq', Cypress.config().baseUrl + '/');
       cy.loginAs(ctx.admin.email, ctx.admin.password);
-      cy.visit(`/group/${ctx.groupId}/calendar?year=2026&month=11`);
+      cy.url().should('eq', Cypress.config().baseUrl + '/');
+      cy.visit(calendar);
+      cy.contains('h1', 'November 2026');
     });
   });
 

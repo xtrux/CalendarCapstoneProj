@@ -54,8 +54,7 @@ class AuthController extends Controller
             $request->session()->regenerate();
 
             return redirect('/')->with('success', 'Logged in successfully');
-        }
-        else {
+        } else {
             $user->failed_login_attempts += 1;
             if ($user->failed_login_attempts >= 5) {
                 $user->locked_until = now()->addYears(60);
@@ -64,6 +63,7 @@ class AuthController extends Controller
                 $user->notify(new AccountLocked);
             }
             $user->save();
+
             return back()->withErrors(['password' => 'invalid email or passsword']);
         }
     }

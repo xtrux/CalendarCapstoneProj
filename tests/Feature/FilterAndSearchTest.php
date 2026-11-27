@@ -22,8 +22,11 @@ class FilterAndSearchTest extends TestCase
     use RefreshDatabase;
 
     private User $admin;
+
     private User $alice;
+
     private User $bob;
+
     private Group $group;
 
     protected function setUp(): void

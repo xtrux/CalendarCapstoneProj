@@ -1,6 +1,7 @@
 <?php
 
 namespace App\Http\Controllers;
+
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -92,8 +93,8 @@ class SettingsController extends Controller
             Storage::disk('public')->delete($user->profile_picture);
         }
         $file = $request->file('profile_picture');
-        $filename = Str::random(40) . '.' . $file->extension();
-        $path = 'profile_pictures/' . $filename;
+        $filename = Str::random(40).'.'.$file->extension();
+        $path = 'profile_pictures/'.$filename;
 
         // Storage::disk('public')->put($path, file_get_contents($file->getPathname()));
         $contents = file_get_contents($file->getPathname());
@@ -105,6 +106,7 @@ class SettingsController extends Controller
 
         return redirect('/settings')->with('success', 'Profile Picture Updated!');
     }
+
     public function changeTheme(Request $request): RedirectResponse|JsonResponse
     {
         $validated = $request->validate([
@@ -114,8 +116,6 @@ class SettingsController extends Controller
         $user = auth()->user();
         $user->theme_preference = $validated['theme'];
         $user->save();
-
-
 
         if ($request->expectsJson()) {
             return response()->json(['theme' => $user->theme_preference]);

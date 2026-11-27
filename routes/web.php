@@ -1,8 +1,9 @@
 <?php
-use App\Http\Controllers\PasswordResetController;
+
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\GroupController;
+use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\SettingsController;
 use Illuminate\Foundation\Auth\EmailVerificationRequest;
 use Illuminate\Http\Request;
@@ -68,7 +69,6 @@ Route::middleware('auth')->group(function () {
 
     Route::get('group/{group}/calendar', [CalendarController::class, 'display']);
     Route::post('/group/{group}/availability', [CalendarController::class, 'toggleAvailability']);
-
 
     Route::post('/changeTheme', [SettingsController::class, 'changeTheme']);
 });

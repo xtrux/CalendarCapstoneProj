@@ -1,16 +1,18 @@
 <?php
 
 namespace App\Http\Controllers;
-use Illuminate\Http\JsonResponse;
+
 use App\Models\Availability;
 use App\Models\Group;
 use App\Models\GroupMember;
 use Carbon\Carbon;
 use Carbon\CarbonPeriod;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\View\View;
 use Illuminate\Support\Collection;
+use Illuminate\View\View;
+
 class CalendarController extends Controller
 {
     // public function getAvailability(Request $request)
@@ -50,6 +52,7 @@ class CalendarController extends Controller
 
         return $return;
     }
+
     public function toggleAvailability(Request $request, Group $group): RedirectResponse|JsonResponse
     {
         $user = auth()->user();
@@ -105,16 +108,18 @@ class CalendarController extends Controller
         ]));
 
     }
+
     public static function statusFor(int $busyCount, int $memberCount): string
     {
         if ($busyCount == 0) {
-            return "allFree";
-        } else if ($busyCount == $memberCount) {
-            return "allBusy";
+            return 'allFree';
+        } elseif ($busyCount == $memberCount) {
+            return 'allBusy';
         } else {
-            return "half";
+            return 'half';
         }
     }
+
     private function selectedUserIds(Request $request, Collection $memberIds): Collection
     {
         $selected = collect($request->input('users', []))
@@ -124,6 +129,7 @@ class CalendarController extends Controller
 
         return $selected->isEmpty() ? $memberIds : $selected;
     }
+
     public function display(Request $request, Group $group): View|JsonResponse
     {
 
@@ -141,8 +147,7 @@ class CalendarController extends Controller
         // filtering
         $memberIds = $members->pluck('user_id');
         $selectedIds = $this->selectedUserIds($request, $memberIds);
-
-
+        // search 
         $request->validate([
             'date' => 'nullable|date_format:Y-m-d|after:1969-12-31|before:2101-01-01',
         ]);
@@ -150,15 +155,14 @@ class CalendarController extends Controller
             ? Carbon::createFromFormat('Y-m-d', $request->input('date'))->startOfDay()
             : null;
 
-
-
-
         $year = $request->integer('year', now()->year);
         $month = $request->integer('month', now()->month);
+        //searched date display month 
         if ($selectedDate) {
             $year = $selectedDate->year;
             $month = $selectedDate->month;
         }
+        // validation of date, return current month if outside range
         if ($month < 1 || $month > 12 || $year < 1970 || $year > 2100) {
             $year = now()->year;
             $month = now()->month;
@@ -166,7 +170,7 @@ class CalendarController extends Controller
         $first = Carbon::create($year, $month, 1);
         $prev = $first->copy()->subMonth();
         $next = $first->copy()->addMonth();
-        //ai code
+        // ai code
         $period = $this->cellGenerator($year, $month);
 
         $busyByDate = Availability::where('group_id', $group->id)
@@ -190,11 +194,19 @@ class CalendarController extends Controller
             ];
         }
 
-
         // ai code
         $dayDetails = null;
+        $eventBlockedReason = null;
         if ($selectedDate) {
             $busyIds = $busyByDate->get($selectedDate->format('Y-m-d'), collect())->pluck('user_id');
+
+
+            $busyEveryone = $busyIds->unique()->count();
+            if ($selectedDate->lt(today())) {
+                $eventBlockedReason = 'You can\'t create an event in the past.';
+            } elseif ($busyEveryone > 0) {
+                $eventBlockedReason = "$busyEveryone of {$members->count()} members are busy that day.";
+            }
 
             $dayDetails = $members
                 ->filter(fn($m) => $selectedIds->contains($m->user_id))
@@ -219,6 +231,7 @@ class CalendarController extends Controller
             'selectedIds' => $selectedIds,
             'selectedDate' => $selectedDate,
             'dayDetails' => $dayDetails,
+            'eventBlockedReason' => $eventBlockedReason,
             'cells' => $cells,
             'first' => $first,
             'prev' => $prev,

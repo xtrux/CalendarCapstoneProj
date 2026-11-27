@@ -47,15 +47,14 @@ describe('Groups', () => {
     cy.location('pathname').should('not.match', /^\/group\/\d+/);
   });
 
-  it('shows admin buttons only to the admin', () => {
+    it('shows admin buttons only to the admin', () => {
     cy.setupGroupWithMember().then(({ member, groupId }) => {
       cy.visit(`/group/${groupId}`);
       cy.contains('button', 'New invite code');
       cy.contains('button', 'Delete group');
       cy.contains('li', member.username).contains('button', 'Remove');
 
-      cy.logout();
-      cy.loginAs(member.email, member.password);
+      cy.switchUser(member);
       cy.visit(`/group/${groupId}`);
       cy.contains('button', 'Leave group');
       cy.contains('button', 'Delete group').should('not.exist');
@@ -66,8 +65,7 @@ describe('Groups', () => {
 
   it('lets a member leave the group (F2.1)', () => {
     cy.setupGroupWithMember().then(({ member, groupId, groupName }) => {
-      cy.logout();
-      cy.loginAs(member.email, member.password);
+      cy.switchUser(member);
       cy.visit(`/group/${groupId}`);
 
       cy.contains('button', 'Leave group').click();

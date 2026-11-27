@@ -227,6 +227,22 @@
               </li>
             @endforeach
           </ul>
+                    <div class="mt-3">
+            @if ($eventBlockedReason === null)
+              <button type="button" class="btn btn-primary w-100"
+                data-bs-toggle="modal" data-bs-target="#createEventModal">
+                Create event
+              </button>
+            @else
+              <button type="button" class="btn btn-secondary w-100" disabled
+                aria-describedby="event-blocked-reason">
+                Create event
+              </button>
+              <p id="event-blocked-reason" class="small text-body-secondary mt-2 mb-0">
+                {{ $eventBlockedReason }}
+              </p>
+            @endif
+          </div>
         </div>
       </div>
     @endif
