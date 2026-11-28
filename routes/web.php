@@ -72,6 +72,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/group/{group}/availability', [CalendarController::class, 'toggleAvailability']);
 
     Route::post('/group/{group}/events', [EventController::class, 'store']);
+    Route::delete('/group/{group}/events/{event}', [EventController::class, 'destroy'])->scopeBindings();
     
     Route::post('/changeTheme', [SettingsController::class, 'changeTheme']);
 });

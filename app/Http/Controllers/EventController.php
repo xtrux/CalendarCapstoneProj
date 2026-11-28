@@ -46,7 +46,7 @@ class EventController extends Controller
             'group_id' => $group->id,
             'created_by_user_id' => $user->id,
             'name' => $validated['event_name'],
-            'description' => $validated['event_description'] ?? '', // column isn't nullable
+            'description' => $validated['event_description'] ?? '', 
             'date' => $validated['event_date'],
         ]);
 
@@ -55,5 +55,29 @@ class EventController extends Controller
         }
 
         return redirect("/group/{$group->id}/calendar?date={$validated['event_date']}");
+    }
+ 
+    public function destroy(Request $request, Group $group, Event $event): RedirectResponse|JsonResponse
+    {
+        $user = auth()->user();
+
+        $isMember = GroupMember::where('group_id', $group->id)
+            ->where('user_id', $user->id)
+            ->exists();
+
+        $canDelete = $isMember
+            && ($event->created_by_user_id == $user->id || $group->admin_user_id == $user->id);
+
+        if (! $canDelete) {
+            abort(403, 'Only the event creator or the group admin can delete this event.');
+        }
+
+        $event->delete();
+
+        if ($request->expectsJson()) {
+            return response()->json(['deleted' => true]);
+        }
+
+        return back();
     }
 }

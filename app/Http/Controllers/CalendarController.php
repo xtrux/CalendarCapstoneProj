@@ -1,7 +1,7 @@
 <?php
 
 namespace App\Http\Controllers;
-
+use App\Models\Event;
 use App\Models\Availability;
 use App\Models\Group;
 use App\Models\GroupMember;
@@ -180,6 +180,20 @@ class CalendarController extends Controller
 
             ->groupBy(fn($row) => $row->date->format('Y-m-d'));
 
+
+
+
+
+
+        // Events on the visible days, grouped by date like $busyByDate.
+        $eventsByDate = $group->events()
+            ->whereDate('date', '>=', $period->getStartDate()->toDateString())
+            ->whereDate('date', '<=', $period->getEndDate()->toDateString())
+            ->with('creator')
+            ->orderBy('created_at')
+            ->get()
+            ->groupBy(fn($event) => $event->date->format('Y-m-d'));
+
         $cells = [];
         foreach ($period as $day) {
             $all = $busyByDate->get($day->format('Y-m-d'), collect());
@@ -191,6 +205,7 @@ class CalendarController extends Controller
                 'meBusy' => $all->contains('user_id', $user->id),
                 'busyCount' => $busy->count(),
                 'status' => self::statusFor($busy->count(), $selectedIds->count()),
+                'events' => $eventsByDate->get($day->format('Y-m-d'), collect()),
             ];
         }
 

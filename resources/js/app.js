@@ -90,3 +90,44 @@ for (const type of ['input', 'change']) {
     eventDayTimer = setTimeout(() => loadEventDay(modal), 300);
   });
 }
+
+// ---- View Event popup ----
+// One shared popup; Bootstrap tells us which label opened it
+// (event.relatedTarget), and we copy that label's data-* details in.
+function showDeleteConfirm(modal, confirming) {
+  modal.querySelector('#viewEventActions').classList.toggle('d-none', confirming);
+  modal.querySelector('#viewEventDeleteForm').classList.toggle('d-none', !confirming);
+}
+
+document.addEventListener('show.bs.modal', (event) => {
+  if (event.target.id !== 'viewEventModal' || !event.relatedTarget) return;
+
+  const chip = event.relatedTarget;
+  const modal = event.target;
+  const description = chip.dataset.eventDescription;
+  const deleteUrl = chip.dataset.eventDeleteUrl; // only present if you may delete it
+
+  // textContent, never innerHTML: these are user-typed values
+  modal.querySelector('#viewEventName').textContent = chip.dataset.eventName;
+  modal.querySelector('#viewEventMeta').textContent =
+    `${chip.dataset.eventDate} · Created by ${chip.dataset.eventCreator}`;
+
+  const descriptionEl = modal.querySelector('#viewEventDescription');
+  descriptionEl.textContent = description || 'No description.';
+  descriptionEl.classList.toggle('text-body-secondary', !description);
+
+  // Delete button: point the form at this event, show it only if allowed,
+  // and always start on step 1 (not the "are you sure?" step).
+  modal.querySelector('#viewEventDeleteForm').action = deleteUrl || '';
+  modal.querySelector('#viewEventDelete').classList.toggle('d-none', !deleteUrl);
+  showDeleteConfirm(modal, false);
+});
+
+document.addEventListener('click', (event) => {
+  if (event.target.id === 'viewEventDelete') {
+    showDeleteConfirm(event.target.closest('.modal'), true);
+  }
+  if (event.target.id === 'viewEventCancelDelete') {
+    showDeleteConfirm(event.target.closest('.modal'), false);
+  }
+});
