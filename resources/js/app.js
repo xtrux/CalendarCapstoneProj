@@ -43,7 +43,10 @@ async function loadEventDay(modal) {
     if (!response.ok) throw new Error(response.status);
     ({ members } = await response.json());
   } catch {
-    if (thisRequest === eventDayRequest) reason.textContent = 'Could not load that day. Try again.';
+    if (thisRequest === eventDayRequest) {
+      reason.textContent = "Couldn't load who is free, but you can still create the event.";
+      submit.disabled = false;
+    }
     return;
   }
 
@@ -64,12 +67,10 @@ async function loadEventDay(modal) {
   }
 
   const busy = members.filter((member) => member.busy).length;
-  if (busy > 0) {
-    reason.textContent = `${busy} of ${members.length} members are busy that day.`;
-  } else {
-    reason.textContent = 'Everyone is free that day.';
-    submit.disabled = false;
-  }
+  reason.textContent = busy > 0
+    ? `${busy} of ${members.length} members are busy that day. You can still create the event.`
+    : 'Everyone is free that day.';
+  submit.disabled = false;
 }
 
 // Listening on document (not the modal itself) keeps this working after
@@ -134,33 +135,33 @@ document.addEventListener('click', (event) => {
 
 
 if (!window.themeToggleBound) {
-      window.themeToggleBound = true;
+  window.themeToggleBound = true;
 
-      document.addEventListener('submit', async (event) => {
-        const form = event.target.closest('#theme-toggle-form');
-        if (!form) return;
+  document.addEventListener('submit', async (event) => {
+    const form = event.target.closest('#theme-toggle-form');
+    if (!form) return;
 
-        event.preventDefault();
-        const input = form.querySelector('input[name="theme"]');
-        const button = form.querySelector('button');
-        const newTheme = input.value;
-        const body = new FormData(form);
+    event.preventDefault();
+    const input = form.querySelector('input[name="theme"]');
+    const button = form.querySelector('button');
+    const newTheme = input.value;
+    const body = new FormData(form);
 
-        document.documentElement.setAttribute('data-bs-theme', newTheme); // switch right away
+    document.documentElement.setAttribute('data-bs-theme', newTheme); // switch right away
 
-        const response = await fetch(form.action, {
-          method: 'POST',
-          headers: { 'Accept': 'application/json' },
-          body,
-        });
-        if (!response.ok) {
-          location.reload(); // saving failed: reload to show the real saved theme
-          return;
-        }
-
-        const next = newTheme === 'dark' ? 'light' : 'dark';
-        input.value = next;
-        button.textContent = newTheme === 'dark' ? 'Light mode' : 'Dark mode';
-        button.setAttribute('aria-label', `Switch to ${next} mode`);
-      });
+    const response = await fetch(form.action, {
+      method: 'POST',
+      headers: { 'Accept': 'application/json' },
+      body,
+    });
+    if (!response.ok) {
+      location.reload(); // saving failed: reload to show the real saved theme
+      return;
     }
+
+    const next = newTheme === 'dark' ? 'light' : 'dark';
+    input.value = next;
+    button.textContent = newTheme === 'dark' ? 'Light mode' : 'Dark mode';
+    button.setAttribute('aria-label', `Switch to ${next} mode`);
+  });
+}

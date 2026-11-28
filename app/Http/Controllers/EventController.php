@@ -2,14 +2,14 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Availability;
+// use App\Models\Availability;
 use App\Models\Event;
 use App\Models\Group;
 use App\Models\GroupMember;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\ValidationException;
+// use Illuminate\Validation\ValidationException;
 
 class EventController extends Controller
 {
@@ -32,15 +32,15 @@ class EventController extends Controller
         ]);
 
       
-        $busyCount = Availability::where('group_id', $group->id)
-            ->whereDate('date', $validated['event_date'])
-            ->count();
+        // $busyCount = Availability::where('group_id', $group->id)
+        //     ->whereDate('date', $validated['event_date'])
+        //     ->count();
 
-        if ($busyCount > 0) {
-            throw ValidationException::withMessages([
-                'event_date' => 'Not everyone in the group is free on that day.',
-            ]);
-        }
+        // if ($busyCount > 0) {
+        //     throw ValidationException::withMessages([
+        //         'event_date' => 'Not everyone in the group is free on that day.',
+        //     ]);
+        // }
 
         $event = Event::create([
             'group_id' => $group->id,
