@@ -8,7 +8,12 @@ describe('Settings', () => {
         .filter((_, form) => form.action.endsWith('/changeUsername'))
         .submit();
 
-      cy.contains(newUsername);
+      // cy.contains(newUsername);
+            cy.contains('.alert-success', 'Username updated!'); // wait for the save to finish
+
+      // The home page greets the user by name, so the new name should be there.
+      cy.visit('/');
+      cy.contains(`welcome ${newUsername}`);
     });
   });
 
@@ -20,7 +25,7 @@ describe('Settings', () => {
       cy.get('form')
         .filter((_, form) => form.action.endsWith('/changeEmail'))
         .submit();
-
+      cy.contains('.alert-success', 'email updated!'); // wait for the save to finish
       // Confirm it actually stuck by logging out and back in with the new
       // email (same password as before, since we only changed the email).
       cy.logout();
@@ -39,7 +44,7 @@ describe('Settings', () => {
       cy.get('form')
         .filter((_, form) => form.action.endsWith('/changePassword'))
         .submit();
-
+      cy.contains('.alert-success', 'Password updated!'); // wait for the save to finish
       // Log out and confirm the new password actually works.
       cy.logout();
       cy.loginAs(user.email, newPassword);
@@ -56,8 +61,8 @@ describe('Settings', () => {
       cy.get('form')
         .filter((_, form) => form.action.endsWith('/changePassword'))
         .submit();
-
-      cy.get('.text-danger, .invalid-feedback').should('exist');
+      cy.contains('Old Password is Incorrect').should('be.visible');
+      // cy.get('.text-danger, .invalid-feedback').should('exist');
     });
   });
 

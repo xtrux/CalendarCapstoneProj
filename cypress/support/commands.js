@@ -148,3 +148,8 @@ Cypress.Commands.add('switchUser', (user) => {
   cy.loginAs(user.email, user.password);
   cy.url().should('eq', Cypress.config().baseUrl + '/');
 });
+
+
+Cypress.Commands.add('eventChip', (date, name) => {
+  return cy.dayCell(date).parents('.cal-cell-wrap').contains('.cal-event-chip', name);
+});
