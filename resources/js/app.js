@@ -165,3 +165,107 @@ if (!window.themeToggleBound) {
     button.setAttribute('aria-label', `Switch to ${next} mode`);
   });
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+// ---- Reopen a modal after a failed form submit ----
+// Blade adds data-open-on-load to a modal whose form had validation errors
+// (Create Group, Join Group, Create Event), so the user sees the error.
+function openFlaggedModals() {
+  document.querySelectorAll('.modal[data-open-on-load]').forEach((modal) => {
+    bootstrap.Modal.getOrCreateInstance(modal).show();
+  });
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', openFlaggedModals);
+} else {
+  openFlaggedModals();
+}
+document.addEventListener('livewire:navigated', openFlaggedModals);
+
+// ---- Mark a day busy/free without reloading (F4) ----
+document.addEventListener('submit', async (event) => {
+  const form = event.target.closest('form.availability-toggle');
+  if (!form) return;
+
+  event.preventDefault();
+  const button = form.querySelector('button');
+  button.disabled = true;
+
+  try {
+    const response = await fetch(form.action, {
+      method: 'POST',
+      headers: { Accept: 'application/json' },
+      body: new FormData(form),
+    });
+    if (!response.ok) throw new Error(response.status);
+
+    const data = await response.json();
+    button.classList.remove('status-allFree', 'status-half', 'status-allBusy');
+    button.classList.add('status-' + data.status);
+    button.querySelector('.cell-count').textContent = `${data.busyCount}/${data.memberCount} busy`;
+    button.querySelector('.cell-status').textContent = data.busy ? "You're busy" : '';
+    button.setAttribute('aria-pressed', data.busy);
+    if (form.dataset.selected) location.reload(); // day panel is open: refresh its list
+  } catch {
+    location.reload(); // something went wrong: show the real saved state
+  } finally {
+    button.disabled = false;
+  }
+});
+
+// ---- "Are you sure?" dialog (replaces confirm()) ----
+// Any form with data-confirm="message" asks first in #confirmModal.
+// Optional: data-confirm-button="Delete" and data-confirm-style="danger".
+let formAwaitingConfirm = null;
+let confirmedForm = null;
+
+document.addEventListener('submit', (event) => {
+  const form = event.target;
+  if (!form.matches('form[data-confirm]')) return;
+
+  // Second time through (after clicking the dialog's button): let it submit.
+  if (form === confirmedForm) {
+    confirmedForm = null;
+    return;
+  }
+
+  event.preventDefault();
+  formAwaitingConfirm = form;
+
+  const modal = document.getElementById('confirmModal');
+  const okButton = modal.querySelector('#confirmModalOk');
+  modal.querySelector('#confirmModalMessage').textContent = form.dataset.confirm;
+  okButton.textContent = form.dataset.confirmButton || 'Confirm';
+  okButton.className = 'btn btn-' + (form.dataset.confirmStyle || 'danger');
+
+  bootstrap.Modal.getOrCreateInstance(modal).show();
+});
+
+document.addEventListener('click', (event) => {
+  if (event.target.id !== 'confirmModalOk' || !formAwaitingConfirm) return;
+
+  bootstrap.Modal.getInstance(document.getElementById('confirmModal')).hide();
+  confirmedForm = formAwaitingConfirm;
+  formAwaitingConfirm = null;
+  confirmedForm.requestSubmit();
+});

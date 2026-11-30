@@ -37,9 +37,9 @@
 
           <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav"
             aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
-          {{-- <button class="navbar-toggler " type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav"> --}}
-            <span class="navbar-toggler-icon"></span>
-          </button>
+            {{-- <button class="navbar-toggler " type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav"> --}}
+              <span class="navbar-toggler-icon"></span>
+            </button>
         </div>
 
         <div class="collapse navbar-collapse" id="navbarNav">
@@ -121,22 +121,23 @@
       </div>
     </footer>
   @endunless
-  @if ($errors->has('name'))
-    <script>
-      document.addEventListener('DOMContentLoaded', () => {
-        new bootstrap.Modal(document.getElementById('createGroupModal')).show();
-      });
-    </script>
+  {{-- @if ($errors->has('name'))
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      new bootstrap.Modal(document.getElementById('createGroupModal')).show();
+    });
+  </script>
   @endif
   @if ($errors->has('invite_code'))
-    <script>
-      document.addEventListener('DOMContentLoaded', () => {
-        new bootstrap.Modal(document.getElementById('joinGroupModal')).show();
-      });
-    </script>
-  @endif
-  <div class="modal fade" id="createGroupModal" tabindex="-1" aria-labelledby="createGroupModalLabel"
-    aria-hidden="true">
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      new bootstrap.Modal(document.getElementById('joinGroupModal')).show();
+    });
+  </script>
+  @endif --}}
+
+  <div class="modal fade" id="createGroupModal" tabindex="-1" aria-labelledby="createGroupModalLabel" aria-hidden="true"
+    @if ($errors->has('name')) data-open-on-load @endif>
     <div class="modal-dialog">
       <div class="modal-content">
         <form action="/group/create" method="POST">
@@ -161,7 +162,7 @@
       </div>
     </div>
   </div>
-  <div class="modal fade" id="joinGroupModal" tabindex="-1" aria-labelledby="joinGroupModalLabel" aria-hidden="true">
+  <div class="modal fade" id="joinGroupModal" tabindex="-1" aria-labelledby="joinGroupModalLabel" aria-hidden="true" @if ($errors->has('invite_code')) data-open-on-load @endif>
     <div class="modal-dialog">
       <div class="modal-content">
         <form action="/group/join" method="POST">
@@ -188,8 +189,25 @@
   </div>
   <script>
     // dark mode toggle
-    
+
   </script>
+    <div class="modal fade" id="confirmModal" tabindex="-1" aria-labelledby="confirmModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="modal-title h5" id="confirmModalTitle">Are you sure?</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <p id="confirmModalMessage" class="mb-0"></p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" id="confirmModalOk" class="btn btn-danger">Confirm</button>
+        </div>
+      </div>
+    </div>
+  </div>
   @livewireScripts
 </body>
 

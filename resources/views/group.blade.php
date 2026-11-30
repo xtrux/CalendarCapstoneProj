@@ -10,19 +10,20 @@
       <div class="d-flex gap-2">
         @if ($membership->role === 'admin')
           <form action="/group/regenerate-invite" method="POST"
-            onsubmit="return confirm('Generate a new invite code? The old one will stop working.');">
+            data-confirm="Generate a new invite code? The old one will stop working." data-confirm-button="New code"
+            data-confirm-style="primary">
             @csrf
             <input type="hidden" name="group_id" value="{{ $group->id }}">
             <button class="btn btn-outline-secondary btn-sm">New invite code</button>
           </form>
-          <form action="/group/delete" method="POST"
-            onsubmit="return confirm('Delete this group for everyone? This cannot be undone.');">
+          <form action="/group/delete" method="POST" data-confirm="Delete this group for everyone? This cannot be undone."
+            data-confirm-button="Delete group">
             @csrf
             <input type="hidden" name="group_id" value="{{ $group->id }}">
             <button class="btn btn-danger btn-sm">Delete group</button>
           </form>
         @else
-          <form action="/group/leave" method="POST" onsubmit="return confirm('Leave this group?');">
+          <form action="/group/leave" method="POST" data-confirm="Leave this group?" data-confirm-button="Leave">
             @csrf
             <input type="hidden" name="group_id" value="{{ $group->id }}">
             <button class="btn btn-outline-danger btn-sm">Leave group</button>
@@ -42,7 +43,8 @@
             <span class="badge bg-primary">Admin</span>
           @endif
           @if ($membership->role === 'admin' && $m->user_id !== auth()->id())
-            <form action="/group/remove-user" method="POST" onsubmit="return confirm('Remove this user from this group?');">
+            <form action="/group/remove-user" method="POST" data-confirm="Remove this user from this group?"
+              data-confirm-button="Remove">
               @csrf
               <input type="hidden" name="group_id" value="{{ $group->id }}">
               <input type="hidden" name="removed_id" value="{{ $m->user_id }}">

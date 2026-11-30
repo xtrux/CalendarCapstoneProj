@@ -45,8 +45,8 @@
                     <div class="mb-3">
                         <label for="username" class="form-label">Change Username</label>
                         <div class="d-flex gap-2">
-                            <input type="text" class="form-control bg-body-tertiary border-0" id="username" name="username"
-                                placeholder="your new username" required>
+                            <input type="text" class="form-control bg-body-tertiary border-0" id="username"
+                                name="username" placeholder="your new username" required>
                             <button type="submit" class="btn btn-dark  rounded-pill py-2">Update</button>
                         </div>
                         <hr>
@@ -69,38 +69,39 @@
                     <div class="mb-3 gap-3">
                         <label for="oldPass" class="form-label">Change Password</label>
                         <div class="mb-3">
-                            <input type="password" class="form-control bg-body-tertiary border-0" id="oldPass" name="oldPass"
-                                placeholder="old password" required>
+                            <input type="password" class="form-control bg-body-tertiary border-0" id="oldPass"
+                                name="oldPass" placeholder="old password" required>
                             @error('oldPass')
                                 <div class="text-danger small mt-1">{{ $message }}</div>
                             @enderror
                         </div>
                         <div class="mb-3">
 
-                            <input type="password" class="form-control bg-body-tertiary border-0" id="newPass" name="newPass"
-                                placeholder="new password" required>
+                            <input type="password" class="form-control bg-body-tertiary border-0" id="newPass"
+                                name="newPass" placeholder="new password" required>
                             @error('newPass')
                                 <div class="text-danger small mt-1">{{ $message }}</div>
                             @enderror
                         </div>
                         <div class="mb-3">
 
-                            <input type="password" class="form-control bg-body-tertiary border-0" id="newPass_confirmation"
-                                name="newPass_confirmation" placeholder="confirm new password" required>
+                            <input type="password" class="form-control bg-body-tertiary border-0"
+                                id="newPass_confirmation" name="newPass_confirmation" placeholder="confirm new password"
+                                required>
                         </div>
                         <button type="submit" class="btn btn-dark w-100  rounded-pill py-2">Update</button>
 
                         <hr>
                     </div>
                 </form>
-                <form action="/deleteUser" method="POST"
-                    onsubmit="return confirm('Are you sure you want to delete your account? This cannot be undone.');">
+                <form action="/deleteUser" method="POST" data-confirm="Delete your account? This cannot be undone."
+                    data-confirm-button="Delete account">
                     @csrf
                     <div class="mb-3 gap-3">
                         <label for="password" class="form-label">Delete Account Password</label>
                         <div class="mb-3">
-                            <input type="password" class="form-control bg-body-tertiary border-0" id="password" name="password"
-                                placeholder="old password" required>
+                            <input type="password" class="form-control bg-body-tertiary border-0" id="password"
+                                name="password" placeholder="old password" required>
                             @error('password')
                                 <div class="text-danger small mt-1">{{ $message }}</div>
                             @enderror

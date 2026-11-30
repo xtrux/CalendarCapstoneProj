@@ -153,3 +153,9 @@ Cypress.Commands.add('switchUser', (user) => {
 Cypress.Commands.add('eventChip', (date, name) => {
   return cy.dayCell(date).parents('.cal-cell-wrap').contains('.cal-event-chip', name);
 });
+
+
+Cypress.Commands.add('confirmDialog', () => {
+  cy.get('#confirmModal').should('be.visible');
+  cy.get('#confirmModalOk').click();
+});

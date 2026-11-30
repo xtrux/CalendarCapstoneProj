@@ -145,4 +145,25 @@ class SecurityTest extends TestCase
         $this->assertNotSame(self::PASSWORD, $user->fresh()->password);
         $this->assertStringStartsWith('$2y$', $user->fresh()->password); // bcrypt
     }
+
+
+        public function test_security_headers_are_sent(): void
+    {
+        $response = $this->get('/login');
+
+        $response->assertHeader('X-Frame-Options', 'DENY')
+            ->assertHeader('X-Content-Type-Options', 'nosniff')
+            ->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+
+        $csp = $response->headers->get('Content-Security-Policy');
+        $this->assertStringContainsString("default-src 'self'", $csp);
+        $this->assertStringContainsString("frame-ancestors 'none'", $csp);
+        $this->assertStringContainsString("object-src 'none'", $csp);
+
+        // Scripts: no inline code and no eval allowed.
+        preg_match('/script-src ([^;]*)/', $csp, $scriptSrc);
+        $this->assertStringNotContainsString("'unsafe-inline'", $scriptSrc[1]);
+        $this->assertStringNotContainsString("'unsafe-eval'", $scriptSrc[1]);
+    }
 }
+

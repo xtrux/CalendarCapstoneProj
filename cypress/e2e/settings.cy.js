@@ -9,7 +9,7 @@ describe('Settings', () => {
         .submit();
 
       // cy.contains(newUsername);
-            cy.contains('.alert-success', 'Username updated!'); // wait for the save to finish
+      cy.contains('.alert-success', 'Username updated!'); // wait for the save to finish
 
       // The home page greets the user by name, so the new name should be there.
       cy.visit('/');
@@ -71,10 +71,10 @@ describe('Settings', () => {
       cy.visit('/settings');
       cy.get('#password').type(user.password);
 
-      cy.on('window:confirm', () => true); // accept the confirm() dialog
       cy.get('form')
         .filter((_, form) => form.action.endsWith('/deleteUser'))
         .submit();
+      cy.confirmDialog();
 
       // Should land back on a public page (home/login), not settings.
       cy.url().should('not.include', '/settings');

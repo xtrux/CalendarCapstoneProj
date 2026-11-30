@@ -316,7 +316,7 @@
             <p id="viewEventMeta" class="small text-body-secondary mb-2"></p>
             <p id="viewEventDescription" class="mb-0" style="white-space: pre-line;"></p>
           </div>
-                    <div class="modal-footer">
+          <div class="modal-footer">
 
             <div id="viewEventActions" class="d-flex gap-2">
               <button type="button" id="viewEventDelete" class="btn btn-outline-danger d-none">Delete event</button>
@@ -338,7 +338,7 @@
       </div>
     </div>
     <div class="modal fade" id="createEventModal" tabindex="-1" aria-labelledby="createEventModalLabel"
-      aria-hidden="true" data-day-url="/group/{{ $group->id }}/calendar">
+      aria-hidden="true" data-day-url="/group/{{ $group->id }}/calendar" @if ($errors->hasAny(['event_date', 'event_name', 'event_description'])) data-open-on-load @endif>
       <div class="modal-dialog modal-dialog-centered modal-fullscreen-sm-down">
         <div class="modal-content">
           <form action="/group/{{ $group->id }}/events" method="POST">
@@ -392,13 +392,8 @@
       </div>
     </div>
 
-    @if ($errors->hasAny(['event_date', 'event_name', 'event_description']))
-      <script>
-        document.addEventListener('DOMContentLoaded', () => {
-          new bootstrap.Modal(document.getElementById('createEventModal')).show();
-        });
-      </script>
-    @endif
+ 
+    
     @if ($dayDetails)
       <div class="card mt-4 mx-auto" style="max-width: 420px;">
         <div class="card-body">
@@ -422,39 +417,4 @@
     @endif
   </div>
 
-  <script>
-    if (!window.availabilityToggleBound) {
-      window.availabilityToggleBound = true;
-
-      document.addEventListener('submit', async (event) => {
-        const form = event.target.closest('form.availability-toggle');
-        if (!form) return;
-
-        event.preventDefault();
-        const button = form.querySelector('button');
-        button.disabled = true;
-
-        try {
-          const response = await fetch(form.action, {
-            method: 'POST',
-            headers: { 'Accept': 'application/json' },
-            body: new FormData(form),
-          });
-          if (!response.ok) throw new Error(response.status);
-
-          const data = await response.json();
-          button.classList.remove('status-allFree', 'status-half', 'status-allBusy');
-          button.classList.add('status-' + data.status);
-          button.querySelector('.cell-count').textContent = `${data.busyCount}/${data.memberCount} busy`;
-          button.querySelector('.cell-status').textContent = data.busy ? "You're busy" : '';
-          button.setAttribute('aria-pressed', data.busy);
-          if (form.dataset.selected) location.reload();
-        } catch (error) {
-          location.reload(); 
-        } finally {
-          button.disabled = false;
-        }
-      });
-    }
-  </script>
 </x-layout>
