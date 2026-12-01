@@ -31,8 +31,7 @@ describe('Dark mode', () => {
       cy.reload();
       theme().should('eq', 'dark');
 
-      cy.logout();
-      cy.loginAs(user.email, user.password);
+      cy.switchUser(user); // log out and back in, waiting for each step
       theme().should('eq', 'dark');
       cy.get('#theme-toggle-form button').should('contain', 'Light mode');
     });

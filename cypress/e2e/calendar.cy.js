@@ -62,6 +62,7 @@ describe('Calendar grid and navigation', () => {
   it('blocks users who are not in the group', () => {
     cy.get('@groupId').then((id) => {
       cy.logout();
+      cy.url().should('eq', Cypress.config().baseUrl + '/'); // wait for logout to finish
       cy.registerAndLogin();
       cy.request({ url: `/group/${id}/calendar`, failOnStatusCode: false })
         .its('status')

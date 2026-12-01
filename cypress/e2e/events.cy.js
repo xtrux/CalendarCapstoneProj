@@ -27,7 +27,8 @@ const createEvent = (date, name, description = '') => {
   cy.get('#eventName').type(name);
   if (description) cy.get('#eventDescription').type(description);
   cy.get('#eventSubmit').click();
-  cy.location('search').should('include', `date=${date}`);
+  // The label only exists after the page reloads with the saved event.
+  cy.eventChip(date, name).should('exist');
 };
 
 describe('Create Event popup', () => {

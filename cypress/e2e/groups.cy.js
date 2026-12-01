@@ -1,6 +1,6 @@
 // Week 5: groups (F2 – F2.5).
-// Cypress accepts window.confirm() automatically, so the "Are you sure?"
-// prompts on the group settings page don't block these tests.
+// Destructive buttons ask "Are you sure?" in #confirmModal; cy.confirmDialog()
+// clicks the dialog's confirm button.
 
 describe('Groups', () => {
   it('creates a group and makes the creator its admin (F2.2)', () => {
@@ -69,6 +69,7 @@ describe('Groups', () => {
       cy.visit(`/group/${groupId}`);
 
       cy.contains('button', 'Leave group').click();
+      cy.confirmDialog();
 
       cy.url().should('eq', Cypress.config().baseUrl + '/');
       cy.get('#groupSidebar').should('not.contain', groupName);
@@ -82,6 +83,7 @@ describe('Groups', () => {
       cy.contains('li', member.username).within(() => {
         cy.contains('button', 'Remove').click();
       });
+      cy.confirmDialog(); // the dialog isn't inside the <li>
 
       cy.location('pathname').should('eq', `/group/${groupId}`);
       cy.contains('li', member.username).should('not.exist');
@@ -93,6 +95,10 @@ describe('Groups', () => {
     cy.createGroup(`Group ${Date.now()}`).then((groupId) => {
       cy.readInviteCode(groupId).then((oldCode) => {
         cy.contains('button', 'New invite code').click();
+        cy.confirmDialog();
+
+        // Wait for the page to reload with the new code before reading it.
+        cy.contains('Invite code:').should('not.contain', oldCode);
         cy.readInviteCode(groupId).should('not.eq', oldCode);
       });
     });
@@ -104,6 +110,7 @@ describe('Groups', () => {
     cy.registerAndLogin();
     cy.createGroup(name).then((groupId) => {
       cy.contains('button', 'Delete group').click();
+      cy.confirmDialog();
 
       cy.url().should('eq', Cypress.config().baseUrl + '/');
       cy.get('#groupSidebar').should('not.contain', name);

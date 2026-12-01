@@ -39,7 +39,7 @@ describe('Registration', () => {
     cy.get('form').contains('button', /sign up|register|create/i).click();
 
     cy.url().should('include', '/register');
-    cy.get('.text-danger, .invalid-feedback').should('exist');
+    cy.get('#username').should('have.class', 'is-invalid');
   });
 
   it('rejects a duplicate email', () => {
@@ -59,7 +59,7 @@ describe('Registration', () => {
     cy.get('form').contains('button', /sign up|register|create/i).click();
 
     cy.url().should('include', '/register');
-    cy.get('.text-danger, .invalid-feedback').should('exist');
+    cy.get('#email').should('have.class', 'is-invalid');
   });
 
   it('rejects a password shorter than 8 characters', () => {
@@ -70,7 +70,7 @@ describe('Registration', () => {
     cy.get('form').contains('button', /sign up|register|create/i).click();
 
     cy.url().should('include', '/register');
-    cy.get('.text-danger, .invalid-feedback').should('exist');
+    cy.get('#password').should('have.class', 'is-invalid');
   });
 
   it('rejects a password with no uppercase letter', () => {
@@ -81,7 +81,7 @@ describe('Registration', () => {
     cy.get('form').contains('button', /sign up|register|create/i).click();
 
     cy.url().should('include', '/register');
-    cy.get('.text-danger, .invalid-feedback').should('exist');
+    cy.get('#password').should('have.class', 'is-invalid');
   });
 
   it('rejects mismatched password confirmation', () => {
@@ -92,6 +92,6 @@ describe('Registration', () => {
     cy.get('form').contains('button', /sign up|register|create/i).click();
 
     cy.url().should('include', '/register');
-    cy.get('.text-danger, .invalid-feedback').should('exist');
+    cy.get('#password').should('have.class', 'is-invalid');
   });
 });

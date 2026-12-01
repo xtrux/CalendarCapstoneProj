@@ -28,9 +28,7 @@ describe('Settings', () => {
       cy.contains('.alert-success', 'email updated!'); // wait for the save to finish
       // Confirm it actually stuck by logging out and back in with the new
       // email (same password as before, since we only changed the email).
-      cy.logout();
-      cy.loginAs(newEmail, user.password);
-      cy.url().should('eq', Cypress.config().baseUrl + '/');
+      cy.switchUser({ email: newEmail, password: user.password });
     });
   });
 
@@ -46,9 +44,7 @@ describe('Settings', () => {
         .submit();
       cy.contains('.alert-success', 'Password updated!'); // wait for the save to finish
       // Log out and confirm the new password actually works.
-      cy.logout();
-      cy.loginAs(user.email, newPassword);
-      cy.url().should('eq', Cypress.config().baseUrl + '/');
+      cy.switchUser({ email: user.email, password: newPassword });
     });
   });
 
@@ -81,8 +77,8 @@ describe('Settings', () => {
 
       // Trying to log back in with the deleted account should fail.
       cy.loginAs(user.email, user.password);
+      cy.contains('.text-danger', /invalid email or pass/i).should('be.visible');
       cy.url().should('include', '/login');
-      cy.get('.text-danger, .invalid-feedback').should('exist');
     });
   });
 });
