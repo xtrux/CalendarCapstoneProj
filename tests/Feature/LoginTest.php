@@ -43,6 +43,6 @@ class LoginTest extends TestCase
         $response = $this->post('/login', [
             'email' => 'test@test.com',
             'password' => 'Password12']);
-        $response->assertSessionHasErrors('password');
+        $response->assertSessionHasErrors('email');
     }
 }
