@@ -1,0 +1,1920 @@
+{
+  "info": {
+    "_postman_id": "59282987-c214-4777-8452-1c3f26d5a6e5",
+    "name": "Calendar App API tests",
+    "description": "Run the whole collection from request 0 with the \"Calendar App - local\" or \"Calendar App - live\" environment. Request 0 creates fresh users and dates for each run, so the environments only need baseUrl.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Ask for JSON so validation errors come back as 422 with an errors object.",
+          "pm.request.headers.upsert({ key: 'Accept', value: 'application/json' });",
+          "// Laravel's CSRF protection: send back the XSRF-TOKEN cookie as a header.",
+          "const xsrf = pm.collectionVariables.get('xsrf');",
+          "if (xsrf) pm.request.headers.upsert({ key: 'X-XSRF-TOKEN', value: xsrf });"
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Laravel sends a fresh XSRF-TOKEN cookie with each response; keep the latest.",
+          "const token = pm.cookies.get('XSRF-TOKEN');",
+          "if (token) pm.collectionVariables.set('xsrf', decodeURIComponent(token));"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "1 Accounts",
+      "item": [
+        {
+          "name": "0. Start session (get CSRF token)",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/login",
+            "description": "Sets up unique usernames for this run and picks up Laravel's CSRF cookie."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const runId = Date.now();",
+                  "pm.collectionVariables.set('runId', runId);",
+                  "pm.collectionVariables.set('userA', 'usera' + runId);",
+                  "pm.collectionVariables.set('emailA', 'usera' + runId + '@example.com');",
+                  "pm.collectionVariables.set('newEmailA', 'usera' + runId + '.new@example.com');",
+                  "pm.collectionVariables.set('userB', 'userb' + runId);",
+                  "pm.collectionVariables.set('emailB', 'userb' + runId + '@example.com');",
+                  "",
+                  "// Event dates, worked out from today so the run never goes stale.",
+                  "const day = (n) => { const d = new Date(); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };",
+                  "pm.collectionVariables.set('eventDate', day(14));",
+                  "pm.collectionVariables.set('pastDate', day(-2));",
+                  "pm.collectionVariables.set('eventYear', day(14).slice(0, 4));",
+                  "pm.collectionVariables.set('eventMonth', String(Number(day(14).slice(5, 7))));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Login page: status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"CSRF token received\", () => pm.expect(pm.collectionVariables.get('xsrf')).to.be.a('string').and.not.empty);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "1. Register with valid details (case 1)",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/register",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "username",
+                  "value": "{{userA}}",
+                  "type": "text"
+                },
+                {
+                  "key": "email",
+                  "value": "{{emailA}}",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "{{password}}",
+                  "type": "text"
+                },
+                {
+                  "key": "password_confirmation",
+                  "value": "{{password}}",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Register: redirects (302)\", () => pm.response.to.have.status(302));",
+                  "pm.test(\"Register: goes to /login\", () => pm.expect(pm.response.headers.get('Location') || '').to.include('/login'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2. Register with duplicate username (case 2)",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/register",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "username",
+                  "value": "{{userA}}",
+                  "type": "text"
+                },
+                {
+                  "key": "email",
+                  "value": "dupe{{runId}}@example.com",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "{{password}}",
+                  "type": "text"
+                },
+                {
+                  "key": "password_confirmation",
+                  "value": "{{password}}",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Duplicate username: rejected (422)\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"Duplicate username: error on username\", () => pm.expect(pm.response.json().errors).to.have.property('username'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "3. Register with invalid password (case 3)",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/register",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "username",
+                  "value": "pw{{runId}}",
+                  "type": "text"
+                },
+                {
+                  "key": "email",
+                  "value": "pw{{runId}}@example.com",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "pw",
+                  "type": "text"
+                },
+                {
+                  "key": "password_confirmation",
+                  "value": "pw",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Weak password: rejected (422)\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"Weak password: error on password\", () => pm.expect(pm.response.json().errors).to.have.property('password'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4. Login with wrong password (case 5)",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/login",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "email",
+                  "value": "{{emailA}}",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "wrongpass",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Wrong password: redirects (302)\", () => pm.response.to.have.status(302));",
+                  "pm.test(\"Wrong password: goes to /login\", () => pm.expect(pm.response.headers.get('Location') || '').to.include('/login'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "5. Guest is blocked from settings",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/settings"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Not logged in: status 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "6. Login with valid credentials (case 4)",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/login",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "email",
+                  "value": "{{emailA}}",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "{{password}}",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Login: redirects (302)\", () => pm.response.to.have.status(302));",
+                  "pm.test(\"Login: goes to http\", () => pm.expect(pm.response.headers.get('Location') || '').to.include('http'));",
+                  "",
+                  "pm.test(\"Login: does not go back to /login\", () => pm.expect(pm.response.headers.get('Location') || '').to.not.include('/login'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "7. Settings page loads when logged in",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/settings"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Logged in: status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "8. Change email to a valid address (case 6)",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/changeEmail",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "email",
+                  "value": "{{newEmailA}}",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Change email: redirects (302)\", () => pm.response.to.have.status(302));",
+                  "pm.test(\"Change email: goes to /settings\", () => pm.expect(pm.response.headers.get('Location') || '').to.include('/settings'));",
+                  "",
+                  "if (pm.response.code === 302) pm.collectionVariables.set('emailA', pm.collectionVariables.get('newEmailA'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "9. Change email to an invalid address (case 7)",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/changeEmail",
+            "description": "Your table uses test2@test, but Laravel's default email rule accepts that. Use email:filter if it must fail.",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "email",
+                  "value": "test2@test",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Invalid email: rejected (422)\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"Invalid email: error on email\", () => pm.expect(pm.response.json().errors).to.have.property('email'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2 Groups",
+      "item": [
+        {
+          "name": "10. Create group (case 9)",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/group/create",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "name",
+                  "value": "Postman Group {{runId}}",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Create group: redirects (302)\", () => pm.response.to.have.status(302));",
+                  "pm.test(\"Create group: goes to /group/\", () => pm.expect(pm.response.headers.get('Location') || '').to.include('/group/'));",
+                  "",
+                  "const m = (pm.response.headers.get('Location') || '').match(/\\/group\\/(\\d+)/);",
+                  "pm.test(\"Create group: new group id in redirect\", () => pm.expect(m).to.not.be.null);",
+                  "if (m) pm.collectionVariables.set('groupId', m[1]);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "11. Group page shows the invite code",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/group/{{groupId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Group page: status 200\", () => pm.response.to.have.status(200));",
+                  "const code = (pm.response.text().match(/Invite code:\\s*([A-Za-z0-9]{8})/) || [])[1];",
+                  "pm.test(\"Invite code is shown\", () => pm.expect(code).to.be.a('string'));",
+                  "pm.collectionVariables.set('inviteCode', code);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "12. Admin regenerates invite code (case 15)",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/group/regenerate-invite",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "group_id",
+                  "value": "{{groupId}}",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Regenerate: redirects (302)\", () => pm.response.to.have.status(302));",
+                  "pm.test(\"Regenerate: goes to /group/\", () => pm.expect(pm.response.headers.get('Location') || '').to.include('/group/'));",
+                  "",
+                  "pm.collectionVariables.set('oldInviteCode', pm.collectionVariables.get('inviteCode'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "13. Group page shows a new invite code",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/group/{{groupId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Group page: status 200\", () => pm.response.to.have.status(200));",
+                  "const code = (pm.response.text().match(/Invite code:\\s*([A-Za-z0-9]{8})/) || [])[1];",
+                  "pm.test(\"Invite code changed\", () => pm.expect(code).to.not.equal(pm.collectionVariables.get('oldInviteCode')));",
+                  "pm.collectionVariables.set('inviteCode', code);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "14. Log out user A",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/logout"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Logout: redirects (302)\", () => pm.response.to.have.status(302));",
+                  "pm.test(\"Logout: goes to http\", () => pm.expect(pm.response.headers.get('Location') || '').to.include('http'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "15. Register user B",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/register",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "username",
+                  "value": "{{userB}}",
+                  "type": "text"
+                },
+                {
+                  "key": "email",
+                  "value": "{{emailB}}",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "{{password}}",
+                  "type": "text"
+                },
+                {
+                  "key": "password_confirmation",
+                  "value": "{{password}}",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Register B: redirects (302)\", () => pm.response.to.have.status(302));",
+                  "pm.test(\"Register B: goes to /login\", () => pm.expect(pm.response.headers.get('Location') || '').to.include('/login'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "16. Log in user B",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/login",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "email",
+                  "value": "{{emailB}}",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "{{password}}",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Login B: redirects (302)\", () => pm.response.to.have.status(302));",
+                  "pm.test(\"Login B: goes to http\", () => pm.expect(pm.response.headers.get('Location') || '').to.include('http'));",
+                  "",
+                  "pm.test(\"Login B: does not go back to /login\", () => pm.expect(pm.response.headers.get('Location') || '').to.not.include('/login'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "17. Join group with invalid code (case 11)",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/group/join",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "invite_code",
+                  "value": "INVALID",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Invalid code: rejected (422)\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"Invalid code: error on invite_code\", () => pm.expect(pm.response.json().errors).to.have.property('invite_code'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "18. Join group with valid code (case 10)",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/group/join",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "invite_code",
+                  "value": "{{inviteCode}}",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Join: redirects (302)\", () => pm.response.to.have.status(302));",
+                  "pm.test(\"Join: goes to /group/\", () => pm.expect(pm.response.headers.get('Location') || '').to.include('/group/'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "19. Leave group (case 12)",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/group/leave",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "group_id",
+                  "value": "{{groupId}}",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Leave: redirects (302)\", () => pm.response.to.have.status(302));",
+                  "pm.test(\"Leave: goes to http\", () => pm.expect(pm.response.headers.get('Location') || '').to.include('http'));",
+                  "",
+                  "pm.test(\"Leave: not sent back to the group\", () => pm.expect(pm.response.headers.get('Location') || '').to.not.include('/group/'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "20. Non-member is blocked from the calendar",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/group/{{groupId}}/calendar?date={{testDate}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Non-member: status 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "21. Non-member cannot create an event",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/group/{{groupId}}/events",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "event_date",
+                  "value": "{{eventDate}}",
+                  "type": "text"
+                },
+                {
+                  "key": "event_name",
+                  "value": "Sneaky event",
+                  "type": "text"
+                },
+                {
+                  "key": "event_description",
+                  "value": "",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Non-member create event: status 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "22. Join again (for the next tests)",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/group/join",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "invite_code",
+                  "value": "{{inviteCode}}",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Rejoin: redirects (302)\", () => pm.response.to.have.status(302));",
+                  "pm.test(\"Rejoin: goes to /group/\", () => pm.expect(pm.response.headers.get('Location') || '').to.include('/group/'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "23. Log out user B",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/logout"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Logout B: redirects (302)\", () => pm.response.to.have.status(302));",
+                  "pm.test(\"Logout B: goes to http\", () => pm.expect(pm.response.headers.get('Location') || '').to.include('http'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "24. Log in user A",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/login",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "email",
+                  "value": "{{emailA}}",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "{{password}}",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Login A: redirects (302)\", () => pm.response.to.have.status(302));",
+                  "pm.test(\"Login A: goes to http\", () => pm.expect(pm.response.headers.get('Location') || '').to.include('http'));",
+                  "",
+                  "pm.test(\"Login A: does not go back to /login\", () => pm.expect(pm.response.headers.get('Location') || '').to.not.include('/login'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "25. Admin's group page lists user B",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/group/{{groupId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Group page: status 200\", () => pm.response.to.have.status(200));",
+                  "const ids = [...pm.response.text().matchAll(/name=\"removed_id\" value=\"(\\d+)\"/g)].map(m => m[1]);",
+                  "pm.test(\"A remove button exists for user B\", () => pm.expect(ids.length).to.equal(1));",
+                  "pm.collectionVariables.set('userBId', ids[0]);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3 Availability",
+      "item": [
+        {
+          "name": "26. Mark a day busy (case 16)",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/group/{{groupId}}/availability",
+            "description": "Your table sends userId and status. The app takes the user from the login session instead, so nobody can mark someone else busy.",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "date",
+                  "value": "{{testDate}}",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mark busy: status 200\", () => pm.response.to.have.status(200));",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Day is now busy for user A\", () => pm.expect(data.busy).to.equal(true));",
+                  "pm.test(\"1 of 2 members busy\", () => {",
+                  "    pm.expect(data.busyCount).to.equal(1);",
+                  "    pm.expect(data.memberCount).to.equal(2);",
+                  "});",
+                  "pm.test(\"Status is the middle colour\", () => pm.expect(data.status).to.equal('half'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "27. Get availability for a date (case 17)",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/group/{{groupId}}/calendar?date={{testDate}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Get availability: status 200\", () => pm.response.to.have.status(200));",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Returns the requested date\", () => pm.expect(data.date).to.equal(pm.collectionVariables.get('testDate')));",
+                  "pm.test(\"Returns every member\", () => pm.expect(data.members).to.have.lengthOf(2));",
+                  "pm.test(\"User A is busy, user B is free\", () => {",
+                  "    const byName = Object.fromEntries(data.members.map(m => [m.username, m.busy]));",
+                  "    pm.expect(byName[pm.collectionVariables.get('userA')]).to.equal(true);",
+                  "    pm.expect(byName[pm.collectionVariables.get('userB')]).to.equal(false);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "28. Filter availability by user (case 18)",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/group/{{groupId}}/calendar?date={{testDate}}&users[]={{userBId}}",
+            "description": "Filters by user ID (users[]) rather than username, matching the checkbox filter in the app."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Filter: status 200\", () => pm.response.to.have.status(200));",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Only the selected user is returned\", () => {",
+                  "    pm.expect(data.members).to.have.lengthOf(1);",
+                  "    pm.expect(data.members[0].username).to.equal(pm.collectionVariables.get('userB'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "29. Search a date in another month (case 19)",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/group/{{groupId}}/calendar?date={{otherDate}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Search: status 200\", () => pm.response.to.have.status(200));",
+                  "const data = pm.response.json();",
+                  "pm.test(\"Returns the searched date\", () => pm.expect(data.date).to.equal(pm.collectionVariables.get('otherDate')));",
+                  "pm.test(\"Nobody is busy that day\", () => pm.expect(data.members.every(m => m.busy === false)).to.equal(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "30. Search rejects an impossible date",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/group/{{groupId}}/calendar?date=2026-02-31"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Impossible date: rejected (422)\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"Impossible date: error on date\", () => pm.expect(pm.response.json().errors).to.have.property('date'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4 Events",
+      "item": [
+        {
+          "name": "31. Create event on a free day (case 20)",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/group/{{groupId}}/events",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "event_date",
+                  "value": "{{eventDate}}",
+                  "type": "text"
+                },
+                {
+                  "key": "event_name",
+                  "value": "Team Lunch {{runId}}",
+                  "type": "text"
+                },
+                {
+                  "key": "event_description",
+                  "value": "Pizza at noon",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Create event: status 201\", () => pm.response.to.have.status(201));",
+                  "const event = pm.response.json();",
+                  "pm.test(\"Event has the right name and date\", () => {",
+                  "    pm.expect(event.name).to.equal('Team Lunch ' + pm.collectionVariables.get('runId'));",
+                  "    pm.expect(String(event.date)).to.include(pm.collectionVariables.get('eventDate'));",
+                  "});",
+                  "pm.collectionVariables.set('eventAId', event.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "32. Mark the event day busy",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/group/{{groupId}}/availability",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "date",
+                  "value": "{{eventDate}}",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Mark busy: status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"1 of 2 members busy that day\", () => pm.expect(pm.response.json().busyCount).to.equal(1));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "33. Create event on a day someone is busy (case 21)",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/group/{{groupId}}/events",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "event_date",
+                  "value": "{{eventDate}}",
+                  "type": "text"
+                },
+                {
+                  "key": "event_name",
+                  "value": "Planning {{runId}}",
+                  "type": "text"
+                },
+                {
+                  "key": "event_description",
+                  "value": "",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Events are allowed on busy days; the popup shows who is busy instead.",
+                  "pm.test(\"Busy-day event: status 201 (allowed by design)\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('eventA2Id', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "34. Event in the past is rejected",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/group/{{groupId}}/events",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "event_date",
+                  "value": "{{pastDate}}",
+                  "type": "text"
+                },
+                {
+                  "key": "event_name",
+                  "value": "Too late",
+                  "type": "text"
+                },
+                {
+                  "key": "event_description",
+                  "value": "",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Past date: rejected (422)\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"Past date: error on event_date\", () => pm.expect(pm.response.json().errors).to.have.property('event_date'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "35. Event without a name is rejected",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/group/{{groupId}}/events",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "event_date",
+                  "value": "{{eventDate}}",
+                  "type": "text"
+                },
+                {
+                  "key": "event_name",
+                  "value": "",
+                  "type": "text"
+                },
+                {
+                  "key": "event_description",
+                  "value": "",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"No name: rejected (422)\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"No name: error on event_name\", () => pm.expect(pm.response.json().errors).to.have.property('event_name'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "36. Events show on the calendar",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/group/{{groupId}}/calendar?year={{eventYear}}&month={{eventMonth}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Calendar: status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Both events are on the page\", () => {",
+                  "    pm.expect(pm.response.text()).to.include('Team Lunch ' + pm.collectionVariables.get('runId'));",
+                  "    pm.expect(pm.response.text()).to.include('Planning ' + pm.collectionVariables.get('runId'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "37. Log out user A",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/logout",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": []
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Logout: redirects (302)\", () => pm.response.to.have.status(302));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "38. Log in user B",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/login",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "email",
+                  "value": "{{emailB}}",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "{{password}}",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Login B: redirects (302)\", () => pm.response.to.have.status(302));",
+                  "pm.test(\"Login B: does not go back to /login\", () => pm.expect(pm.response.headers.get('Location') || '').to.not.include('/login'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "39. Member cannot delete someone else's event",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/group/{{groupId}}/events/{{eventAId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Delete other's event: status 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "40. Member creates their own event",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/group/{{groupId}}/events",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "event_date",
+                  "value": "{{eventDate}}",
+                  "type": "text"
+                },
+                {
+                  "key": "event_name",
+                  "value": "Member event {{runId}}",
+                  "type": "text"
+                },
+                {
+                  "key": "event_description",
+                  "value": "",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Member create: status 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('eventBId', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "41. Log out user B",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/logout",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": []
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Logout B: redirects (302)\", () => pm.response.to.have.status(302));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "42. Log in user A",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/login",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "email",
+                  "value": "{{emailA}}",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "{{password}}",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Login A: redirects (302)\", () => pm.response.to.have.status(302));",
+                  "pm.test(\"Login A: does not go back to /login\", () => pm.expect(pm.response.headers.get('Location') || '').to.not.include('/login'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "43. Admin deletes a member's event",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/group/{{groupId}}/events/{{eventBId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Admin delete: status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Admin delete: deleted is true\", () => pm.expect(pm.response.json().deleted).to.equal(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "44. Creator deletes their own event",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/group/{{groupId}}/events/{{eventAId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Creator delete: status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "45. Deleted event is gone",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/group/{{groupId}}/events/{{eventAId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Already deleted: status 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "5 Admin and cleanup",
+      "item": [
+        {
+          "name": "46. Admin removes user B (case 13)",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/group/remove-user",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "group_id",
+                  "value": "{{groupId}}",
+                  "type": "text"
+                },
+                {
+                  "key": "removed_id",
+                  "value": "{{userBId}}",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Remove user: redirects (302)\", () => pm.response.to.have.status(302));",
+                  "pm.test(\"Remove user: goes to /group/\", () => pm.expect(pm.response.headers.get('Location') || '').to.include('/group/'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "47. Admin deletes the group (case 14)",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/group/delete",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "group_id",
+                  "value": "{{groupId}}",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Delete group: redirects (302)\", () => pm.response.to.have.status(302));",
+                  "pm.test(\"Delete group: goes to http\", () => pm.expect(pm.response.headers.get('Location') || '').to.include('http'));",
+                  "",
+                  "pm.test(\"Delete group: not sent back to the group\", () => pm.expect(pm.response.headers.get('Location') || '').to.not.include('/group/'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "48. Deleted group no longer exists",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/group/{{groupId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Deleted group: status 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "6 Security and account deletion",
+      "item": [
+        {
+          "name": "49. Security headers are sent (NF1)",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/login"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Login page: status 200\", () => pm.response.to.have.status(200));",
+                  "const csp = pm.response.headers.get('Content-Security-Policy') || '';",
+                  "pm.test(\"CSP header is sent\", () => pm.expect(csp).to.include(\"default-src 'self'\"));",
+                  "pm.test(\"CSP blocks inline scripts\", () => pm.expect((csp.match(/script-src[^;]*/) || [''])[0]).to.not.include(\"'unsafe-inline'\"));",
+                  "pm.test(\"Clickjacking protection\", () => pm.expect(pm.response.headers.get('X-Frame-Options')).to.equal('DENY'));",
+                  "pm.test(\"No MIME sniffing\", () => pm.expect(pm.response.headers.get('X-Content-Type-Options')).to.equal('nosniff'));",
+                  "if ((pm.environment.get('baseUrl') || '').startsWith('https')) {",
+                  "    pm.test(\"HTTPS only (HSTS)\", () => pm.expect(pm.response.headers.get('Strict-Transport-Security') || '').to.include('max-age'));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "50. Login rejects SQL injection (case 22)",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/login",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "email",
+                  "value": "' OR '1'='1",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "anything",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"SQL injection: rejected (422)\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"SQL injection: error on email\", () => pm.expect(pm.response.json().errors).to.have.property('email'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "51. Register with a script in the username (case 23)",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/register",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "username",
+                  "value": "<script>alert({{runId}})</script>",
+                  "type": "text"
+                },
+                {
+                  "key": "email",
+                  "value": "xss{{runId}}@example.com",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "{{password}}",
+                  "type": "text"
+                },
+                {
+                  "key": "password_confirmation",
+                  "value": "{{password}}",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Script username is rejected (422) or accepted to be shown escaped (302)\", () => pm.expect([302, 422]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "52. Delete account with correct password (case 8)",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/deleteUser",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "password",
+                  "value": "{{password}}",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Delete account: redirects (302)\", () => pm.response.to.have.status(302));",
+                  "pm.test(\"Delete account: goes to http\", () => pm.expect(pm.response.headers.get('Location') || '').to.include('http'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "53. Deleted account is logged out",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/settings"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"After delete: status 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "password",
+      "value": "P@ssword1"
+    },
+    {
+      "key": "testDate",
+      "value": "2026-11-20"
+    },
+    {
+      "key": "otherDate",
+      "value": "2027-01-15"
+    },
+    {
+      "key": "xsrf",
+      "value": ""
+    },
+    {
+      "key": "eventDate",
+      "value": ""
+    },
+    {
+      "key": "pastDate",
+      "value": ""
+    },
+    {
+      "key": "eventYear",
+      "value": ""
+    },
+    {
+      "key": "eventMonth",
+      "value": ""
+    },
+    {
+      "key": "eventAId",
+      "value": ""
+    },
+    {
+      "key": "eventA2Id",
+      "value": ""
+    },
+    {
+      "key": "eventBId",
+      "value": ""
+    }
+  ]
+}
