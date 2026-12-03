@@ -24,6 +24,12 @@ class CellGeneratorTest extends TestCase
         ];
     }
 
+    // The whole-weeks test only needs the year and month from each row.
+    public static function yearsAndMonths(): array
+    {
+        return array_map(fn (array $row) => array_slice($row, 0, 2), self::months());
+    }
+
     #[DataProvider('months')]
     public function test_grid_boundaries(int $year, int $month, string $first, string $last, int $count): void
     {
@@ -34,7 +40,7 @@ class CellGeneratorTest extends TestCase
         $this->assertSame($last, end($days)->toDateString());
     }
 
-    #[DataProvider('months')]
+    #[DataProvider('yearsAndMonths')]
     public function test_grid_is_whole_weeks_starting_sunday(int $year, int $month): void
     {
         $days = iterator_to_array((new CalendarController)->cellGenerator($year, $month), false);
