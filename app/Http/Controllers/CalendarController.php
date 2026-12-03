@@ -217,6 +217,7 @@ class CalendarController extends Controller
 
 
             $busyEveryone = $busyIds->unique()->count();
+            //unused now but i dont want to refactor 
             if ($selectedDate->lt(today())) {
                 $eventBlockedReason = 'You can\'t create an event in the past.';
             } elseif ($busyEveryone > 0) {

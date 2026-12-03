@@ -64,7 +64,7 @@ class AuthController extends Controller
             }
             $user->save();
 
-            return back()->withErrors(['email' => 'invalid email or password']);;
+            return back()->withErrors(['email' => 'invalid email or password']);
         }
     }
 

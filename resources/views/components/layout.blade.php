@@ -4,6 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Plan group events by seeing when everyone is free.">
   <title>{{ isset($title) ? $title . ' - Calendar' : 'Calendar' }}</title>
   <link rel="preconnect" href="https://fonts.bunny.net">
   {{--
