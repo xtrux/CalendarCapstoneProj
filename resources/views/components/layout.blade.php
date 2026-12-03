@@ -121,20 +121,7 @@
       </div>
     </footer>
   @endunless
-  {{-- @if ($errors->has('name'))
-  <script>
-    document.addEventListener('DOMContentLoaded', () => {
-      new bootstrap.Modal(document.getElementById('createGroupModal')).show();
-    });
-  </script>
-  @endif
-  @if ($errors->has('invite_code'))
-  <script>
-    document.addEventListener('DOMContentLoaded', () => {
-      new bootstrap.Modal(document.getElementById('joinGroupModal')).show();
-    });
-  </script>
-  @endif --}}
+  
 
   <div class="modal fade" id="createGroupModal" tabindex="-1" aria-labelledby="createGroupModalLabel" aria-hidden="true"
     @if ($errors->has('name')) data-open-on-load @endif>
@@ -187,10 +174,7 @@
       </div>
     </div>
   </div>
-  <script>
-    // dark mode toggle
 
-  </script>
     <div class="modal fade" id="confirmModal" tabindex="-1" aria-labelledby="confirmModalTitle" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content">

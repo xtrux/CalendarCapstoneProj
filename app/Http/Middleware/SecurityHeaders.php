@@ -36,8 +36,7 @@ class SecurityHeaders
             "style-src 'self' 'unsafe-inline' $cdn $fonts $vite",
             "font-src 'self' $fonts data:",
             "img-src 'self' data:",               // Bootstrap's icons are data: SVGs
-            "connect-src 'self' $vite $viteSocket",
-            "form-action 'self'",
+            "connect-src 'self' $cdn $vite $viteSocket", // $cdn: lets DevTools load Bootstrap's source maps            "form-action 'self'",
             "frame-ancestors 'none'",
             "base-uri 'self'",
             "object-src 'none'",
