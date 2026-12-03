@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Event;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
@@ -251,5 +252,28 @@ class SettingsTest extends TestCase
             ->followingRedirects()
             ->post('/changeEmail', ['email' => 'not-an-email'])
             ->assertSee('must be a valid email address');
+    }
+
+    // Regression test: deleting an account that created events failed on the
+    // droplet until the cascade-delete migration (Postman test 35 found it).
+    public function test_deleting_account_also_deletes_their_groups_and_events(): void
+    {
+        $user = $this->makeUser();
+        $group = $this->makeGroup($user);
+        $event = Event::create([
+            'group_id' => $group->id,
+            'created_by_user_id' => $user->id,
+            'name' => 'My event',
+            'description' => '',
+            'date' => now()->addWeek()->toDateString(),
+        ]);
+
+        $this->actingAs($user)
+            ->post('/deleteUser', ['password' => self::PASSWORD])
+            ->assertRedirect('/');
+
+        $this->assertModelMissing($user);
+        $this->assertModelMissing($group);
+        $this->assertModelMissing($event);
     }
 }

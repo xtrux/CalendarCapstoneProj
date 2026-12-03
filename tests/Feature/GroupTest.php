@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Models\Availability;
+use App\Models\Event;
 use App\Models\Group;
 use App\Models\GroupMember;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -263,5 +265,48 @@ class GroupTest extends TestCase
             ->assertSessionHasErrors('failed');
 
         $this->assertSame('OLDCODE1', $group->fresh()->invite_code);
+    }
+
+    // Regression test: on the droplet this returned a 500 until the
+    // cascade-delete migration (Postman test 31 found it).
+    public function test_deleting_a_group_also_deletes_its_events_and_availability(): void
+    {
+        $admin = $this->makeUser();
+        $group = $this->makeGroup($admin);
+
+        $event = Event::create([
+            'group_id' => $group->id,
+            'created_by_user_id' => $admin->id,
+            'name' => 'Team Lunch',
+            'description' => '',
+            'date' => now()->addWeek()->toDateString(),
+        ]);
+        $busy = Availability::create([
+            'group_id' => $group->id,
+            'user_id' => $admin->id,
+            'date' => now()->addWeek()->toDateString(),
+            'status' => 'busy',
+        ]);
+
+        $this->actingAs($admin)
+            ->post('/group/delete', ['group_id' => $group->id])
+            ->assertRedirect('/');
+
+        $this->assertModelMissing($group);
+        $this->assertModelMissing($event);
+        $this->assertModelMissing($busy);
+    }
+
+    // group_id must be a single number; an array used to cause a 500.
+    public function test_group_id_must_be_a_number(): void
+    {
+        $admin = $this->makeUser();
+        $group = $this->makeGroup($admin);
+
+        $this->actingAs($admin)->from('/group/'.$group->id)
+            ->post('/group/delete', ['group_id' => [$group->id]])
+            ->assertSessionHasErrors('group_id');
+
+        $this->assertModelExists($group);
     }
 }
