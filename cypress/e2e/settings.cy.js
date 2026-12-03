@@ -81,4 +81,68 @@ describe('Settings', () => {
       cy.url().should('include', '/login');
     });
   });
+
+  // Change email case 2: the design doc's example "test2@test".
+  it('rejects an invalid email address', () => {
+    cy.registerAndLogin().then((user) => {
+      cy.visit('/settings');
+      cy.get('#email').clear().type('test2@test');
+      cy.get('form')
+        .filter((_, form) => form.action.endsWith('/changeEmail'))
+        .submit();
+
+      cy.contains('.text-danger', /valid email address/i).should('be.visible');
+
+      // The old email still works.
+      cy.switchUser(user);
+    });
+  });
+
+  // Change username case 2: a name someone else already has.
+  it('rejects a username that is already taken', () => {
+    cy.registerNewUser().then((existing) => {
+      cy.registerAndLogin().then(() => {
+        cy.visit('/settings');
+        cy.get('#username').clear().type(existing.username);
+        cy.get('form')
+          .filter((_, form) => form.action.endsWith('/changeUsername'))
+          .submit();
+
+        cy.contains('.text-danger', /has already been taken/i).should('be.visible');
+      });
+    });
+  });
+
+  // PFP case 1: upload a valid image.
+  it('uploads a profile picture', () => {
+    cy.registerAndLogin().then(() => {
+      cy.visit('/settings');
+      cy.get('img[alt="Profile picture"]').should('not.exist'); // initials shown instead
+
+      cy.get('#profile_picture').selectFile('cypress/fixtures/avatar.png');
+      cy.get('form')
+        .filter((_, form) => form.action.endsWith('/changeProfilePicture'))
+        .submit();
+
+      cy.get('.alert-success').should('be.visible');
+      cy.get('img[alt="Profile picture"]')
+        .should('have.length.at.least', 1)
+        .and('have.attr', 'src')
+        .and('include', '/storage/profile_pictures/');
+    });
+  });
+
+  // PFP case 2: a file that isn't an image is refused.
+  it('rejects a file that is not an image', () => {
+    cy.registerAndLogin().then(() => {
+      cy.visit('/settings');
+      cy.get('#profile_picture').selectFile('cypress/fixtures/not-an-image.txt');
+      cy.get('form')
+        .filter((_, form) => form.action.endsWith('/changeProfilePicture'))
+        .submit();
+
+      cy.contains('.text-danger', /must be an image|must be a file of type/i).should('be.visible');
+      cy.get('img[alt="Profile picture"]').should('not.exist');
+    });
+  });
 });

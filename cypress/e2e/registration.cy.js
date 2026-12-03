@@ -94,4 +94,19 @@ describe('Registration', () => {
     cy.url().should('include', '/register');
     cy.get('#password').should('have.class', 'is-invalid');
   });
+
+  // "Login / Registration case 1": blank fields.
+  it('blocks blank fields and says which ones are missing', () => {
+    cy.get('form[action="/register"]').contains('button', 'Register').click();
+
+    // The browser refuses to submit because the fields are required.
+    cy.location('pathname').should('eq', '/register');
+    cy.get('#username').then(($input) => expect($input[0].validity.valueMissing).to.be.true);
+
+    // Skip the browser's check: the server rejects it too and marks each field.
+    cy.get('form[action="/register"]').submit();
+    cy.get('#username').should('have.class', 'is-invalid');
+    cy.get('#email').should('have.class', 'is-invalid');
+    cy.get('#password').should('have.class', 'is-invalid');
+  });
 });

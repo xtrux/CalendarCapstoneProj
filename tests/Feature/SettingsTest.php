@@ -210,4 +210,46 @@ class SettingsTest extends TestCase
 
         $this->assertNull($user->fresh()->profile_picture);
     }
+
+    // PFP case 2: images over the 2 MB limit are refused.
+    public function test_profile_picture_over_2mb_is_rejected(): void
+    {
+        Storage::fake('public');
+        $user = $this->makeUser();
+
+        $this->actingAs($user)->from('/settings')->post('/changeProfilePicture', [
+            'profile_picture' => UploadedFile::fake()->image('huge.jpg')->size(3000), // 3000 KB
+        ])->assertSessionHasErrors('profile_picture');
+
+        $this->assertNull($user->fresh()->profile_picture);
+    }
+
+    // Change email case 2: the design doc's example "test2@test".
+    public function test_cannot_change_email_to_one_without_a_domain_ending(): void
+    {
+        $user = $this->makeUser();
+
+        $this->actingAs($user)->from('/settings')
+            ->post('/changeEmail', ['email' => 'test2@test'])
+            ->assertSessionHasErrors('email');
+
+        $this->assertNotSame('test2@test', $user->fresh()->email);
+    }
+
+    // The settings page shows username and email errors to the user.
+    public function test_settings_page_shows_username_and_email_errors(): void
+    {
+        $taken = $this->makeUser();
+        $user = $this->makeUser();
+
+        $this->actingAs($user)->from('/settings')
+            ->followingRedirects()
+            ->post('/changeUsername', ['username' => $taken->username])
+            ->assertSee('has already been taken');
+
+        $this->actingAs($user)->from('/settings')
+            ->followingRedirects()
+            ->post('/changeEmail', ['email' => 'not-an-email'])
+            ->assertSee('must be a valid email address');
+    }
 }

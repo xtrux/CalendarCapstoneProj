@@ -85,4 +85,45 @@ class RegistrationTest extends TestCase
         $this->assertNotEquals('Password123', $user->password);
         $this->assertTrue(Hash::check('Password123', $user->password));
     }
+
+    // "Login / Registration case 1": blank fields say which field is missing.
+    public function test_blank_registration_fields_are_rejected()
+    {
+        $response = $this->post('/register', [
+            'username' => '',
+            'email' => '',
+            'password' => '',
+            'password_confirmation' => '',
+        ]);
+
+        $response->assertSessionHasErrors(['username', 'email', 'password']);
+        $this->assertSame(0, User::count());
+    }
+
+    // Unit test cases 5 and 6: the stored hash only matches the real password.
+    public function test_password_verify_rejects_wrong_password_and_accepts_right_one()
+    {
+        $this->post('/register', [
+            'username' => 'xtrux',
+            'email' => 'test@test.com',
+            'password' => 'Password123',
+            'password_confirmation' => 'Password123', ]);
+        $user = User::where('username', 'xtrux')->first();
+
+        $this->assertFalse(Hash::check('Wrongpass1', $user->password));
+        $this->assertTrue(Hash::check('Password123', $user->password));
+    }
+
+    // Change email case 2 / unit test case 11: "test2@test" has no domain ending.
+    public function test_email_without_a_domain_ending_is_rejected()
+    {
+        $response = $this->post('/register', [
+            'username' => 'xtrux',
+            'email' => 'test2@test',
+            'password' => 'Password123',
+            'password_confirmation' => 'Password123', ]);
+
+        $response->assertSessionHasErrors('email');
+        $this->assertSame(0, User::count());
+    }
 }

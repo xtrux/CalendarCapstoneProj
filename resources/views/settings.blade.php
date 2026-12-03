@@ -45,10 +45,14 @@
                     <div class="mb-3">
                         <label for="username" class="form-label">Change Username</label>
                         <div class="d-flex gap-2">
-                            <input type="text" class="form-control bg-body-tertiary border-0" id="username"
-                                name="username" placeholder="your new username" required>
+                            <input type="text"
+                                class="form-control bg-body-tertiary border-0 @error('username') is-invalid @enderror"
+                                id="username" name="username" placeholder="your new username" required>
                             <button type="submit" class="btn btn-dark  rounded-pill py-2">Update</button>
                         </div>
+                        @error('username')
+                            <div class="text-danger small mt-1">{{ $message }}</div>
+                        @enderror
                         <hr>
                     </div>
                 </form>
@@ -57,10 +61,14 @@
                     <div class="mb-3 ">
                         <label for="email" class="form-label">Change Email</label>
                         <div class="d-flex gap-2">
-                            <input type="email" class="form-control bg-body-tertiary border-0" id="email" name="email"
-                                placeholder="your new email" required>
+                            <input type="email"
+                                class="form-control bg-body-tertiary border-0 @error('email') is-invalid @enderror"
+                                id="email" name="email" placeholder="your new email" required>
                             <button type="submit" class="btn btn-dark  rounded-pill py-2">Update</button>
                         </div>
+                        @error('email')
+                            <div class="text-danger small mt-1">{{ $message }}</div>
+                        @enderror
                         <hr>
                     </div>
                 </form>
