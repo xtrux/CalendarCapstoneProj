@@ -1,8 +1,8 @@
 <?php
 
 use App\Http\Controllers\AuthController;
-use App\Http\Controllers\EventController;
 use App\Http\Controllers\CalendarController;
+use App\Http\Controllers\EventController;
 use App\Http\Controllers\GroupController;
 use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\SettingsController;
@@ -73,6 +73,6 @@ Route::middleware('auth')->group(function () {
 
     Route::post('/group/{group}/events', [EventController::class, 'store']);
     Route::delete('/group/{group}/events/{event}', [EventController::class, 'destroy'])->scopeBindings();
-    
+
     Route::post('/changeTheme', [SettingsController::class, 'changeTheme']);
 });

@@ -25,7 +25,7 @@ class SecurityHeaders
         $vite = '';
         $viteSocket = '';
         if (is_file(public_path('hot'))) {
-            $vite = rtrim(trim(file_get_contents(public_path('hot'))), '/');
+            $vite = rtrim(trim((string) file_get_contents(public_path('hot'))), '/');
             $viteSocket = preg_replace('#^http#', 'ws', $vite); // hot reload
         }
 

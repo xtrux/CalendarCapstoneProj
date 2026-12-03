@@ -67,7 +67,7 @@ class GroupController extends Controller
             return $group;
         });
 
-        return redirect('/group/'.$group->id)->with('success', 'group created');
+        return redirect('/group/' . $group->id)->with('success', 'group created');
     }
 
     public function joinGroup(Request $request): RedirectResponse
@@ -92,16 +92,16 @@ class GroupController extends Controller
             return back()->withErrors(['invite_code' => 'This invite code does not exist.']);
         }
 
-        return redirect('/group/'.$group->id);
+        return redirect('/group/' . $group->id);
     }
 
     public function leaveGroup(Request $request): RedirectResponse
     {
         $user = auth()->user();
         $validated = $request->validate([
-            'group_id' => 'required',
+            'group_id' => 'required|integer',
         ]);
-        $group = Group::find($validated['group_id']);
+        $group = Group::find((int) $validated['group_id']);
         if ($group == null) {
             return back()->withErrors(['failed' => 'this group doesnt exist?']);
 
@@ -128,7 +128,7 @@ class GroupController extends Controller
             'group_id' => 'required',
             'removed_id' => 'required',
         ]);
-        $group = Group::find($validated['group_id']);
+        $group = Group::find((int) $validated['group_id']);
         if ($group === null) {
             return back()->withErrors(['failed' => 'this group does not exist']);
 
@@ -150,7 +150,7 @@ class GroupController extends Controller
             }
         }
 
-        return redirect('/group/'.$group->id);
+        return redirect('/group/' . $group->id);
     }
 
     public function deleteGroup(Request $request): RedirectResponse
@@ -159,7 +159,7 @@ class GroupController extends Controller
         $validated = $request->validate([
             'group_id' => 'required',
         ]);
-        $group = Group::find($validated['group_id']);
+        $group = Group::find((int) $validated['group_id']);
         if ($group === null) {
             return back()->withErrors(['failed' => 'this group does not exist']);
         } else {
@@ -181,7 +181,7 @@ class GroupController extends Controller
         $validated = $request->validate([
             'group_id' => 'required',
         ]);
-        $group = Group::find($validated['group_id']);
+        $group = Group::find((int) $validated['group_id']);
         if ($group === null) {
             return back()->withErrors(['failed' => 'this group does not exist']);
         } else {
@@ -189,7 +189,7 @@ class GroupController extends Controller
                 $code = $this->generateUniqueInviteCode();
                 $group->update(['invite_code' => $code]);
 
-                return redirect('/group/'.$group->id);
+                return redirect('/group/' . $group->id);
             }
 
         }

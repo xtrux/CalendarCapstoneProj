@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     // table => foreign key columns and the table each one points to
+    /** @var array<string, array<string, string>> table => [column => parent table] */
     private array $keys = [
         'groups' => ['admin_user_id' => 'users'],
         'group_members' => ['group_id' => 'groups', 'user_id' => 'users'],

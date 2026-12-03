@@ -29,12 +29,11 @@ class EventController extends Controller
             'event_description' => 'nullable|string|max:1000',
         ]);
 
-
         $event = Event::create([
             'group_id' => $group->id,
             'created_by_user_id' => $user->id,
             'name' => $validated['event_name'],
-            'description' => $validated['event_description'] ?? '', 
+            'description' => $validated['event_description'] ?? '',
             'date' => $validated['event_date'],
         ]);
 
@@ -44,7 +43,7 @@ class EventController extends Controller
 
         return redirect("/group/{$group->id}/calendar?date={$validated['event_date']}");
     }
- 
+
     public function destroy(Request $request, Group $group, Event $event): RedirectResponse|JsonResponse
     {
         $user = auth()->user();

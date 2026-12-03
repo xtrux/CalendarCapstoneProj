@@ -23,6 +23,7 @@ class EventTest extends TestCase
     use RefreshDatabase;
 
     private User $admin;
+
     private Group $group;
 
     protected function setUp(): void

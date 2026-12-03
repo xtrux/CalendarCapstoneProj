@@ -50,7 +50,7 @@ class SecurityTest extends TestCase
         $this->from('/login')->post('/login', [
             'email' => $user->email,
             'password' => "' OR '1'='1",
-        ])->assertSessionHasErrors('email');// same response so attackers dont know 
+        ])->assertSessionHasErrors('email'); // same response so attackers dont know
 
         $this->assertGuest();
         $this->assertEquals(1, $user->fresh()->failed_login_attempts);
@@ -146,8 +146,7 @@ class SecurityTest extends TestCase
         $this->assertStringStartsWith('$2y$', $user->fresh()->password); // bcrypt
     }
 
-
-        public function test_security_headers_are_sent(): void
+    public function test_security_headers_are_sent(): void
     {
         $response = $this->get('/login');
 
@@ -166,4 +165,3 @@ class SecurityTest extends TestCase
         $this->assertStringNotContainsString("'unsafe-eval'", $scriptSrc[1]);
     }
 }
-

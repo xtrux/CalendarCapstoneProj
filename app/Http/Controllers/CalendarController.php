@@ -1,7 +1,7 @@
 <?php
 
 namespace App\Http\Controllers;
-use App\Models\Event;
+
 use App\Models\Availability;
 use App\Models\Group;
 use App\Models\GroupMember;
@@ -92,7 +92,7 @@ class CalendarController extends Controller
                 ->count();
 
             return response()->json([
-                'busy' => !$existing,
+                'busy' => ! $existing,
                 'busyCount' => $busyCount,
                 'memberCount' => $selectedIds->count(),
                 'status' => self::statusFor($busyCount, $selectedIds->count()),
@@ -101,7 +101,7 @@ class CalendarController extends Controller
 
         $date = Carbon::parse($validated['date']);
 
-        return redirect("/group/{$group->id}/calendar?" . http_build_query([
+        return redirect("/group/{$group->id}/calendar?".http_build_query([
             'year' => $date->year,
             'month' => $date->month,
             'users' => $request->input('users', []),
@@ -120,10 +120,18 @@ class CalendarController extends Controller
         }
     }
 
+    /**
+     * The member IDs to count; an empty or invalid selection means everyone.
+     *
+     * @param  Collection<int, int>  $memberIds
+     * @return Collection<int, int>
+     */
     private function selectedUserIds(Request $request, Collection $memberIds): Collection
     {
-        $selected = collect($request->input('users', []))
-            ->map(fn($id) => (int) $id)
+        /** @var array<int, int|string> $requested */
+        $requested = (array) $request->input('users', []);
+        $selected = collect($requested)
+            ->map(fn ($id) => (int) $id)
             ->intersect($memberIds)   // ignore IDs that aren't in this group
             ->values();
 
@@ -147,7 +155,7 @@ class CalendarController extends Controller
         // filtering
         $memberIds = $members->pluck('user_id');
         $selectedIds = $this->selectedUserIds($request, $memberIds);
-        // search 
+        // search
         $request->validate([
             'date' => 'nullable|date_format:Y-m-d|after:1969-12-31|before:2101-01-01',
         ]);
@@ -157,7 +165,7 @@ class CalendarController extends Controller
 
         $year = $request->integer('year', now()->year);
         $month = $request->integer('month', now()->month);
-        //searched date display month 
+        // searched date display month
         if ($selectedDate) {
             $year = $selectedDate->year;
             $month = $selectedDate->month;
@@ -178,12 +186,7 @@ class CalendarController extends Controller
             // ->whereIn('user_id', $selectedIds)->get()
             ->get()
 
-            ->groupBy(fn($row) => $row->date->format('Y-m-d'));
-
-
-
-
-
+            ->groupBy(fn ($row) => $row->date->format('Y-m-d'));
 
         // Events on the visible days, grouped by date like $busyByDate.
         $eventsByDate = $group->events()
@@ -192,7 +195,7 @@ class CalendarController extends Controller
             ->with('creator')
             ->orderBy('created_at')
             ->get()
-            ->groupBy(fn($event) => $event->date->format('Y-m-d'));
+            ->groupBy(fn ($event) => $event->date->format('Y-m-d'));
 
         $cells = [];
         foreach ($period as $day) {
@@ -215,9 +218,8 @@ class CalendarController extends Controller
         if ($selectedDate) {
             $busyIds = $busyByDate->get($selectedDate->format('Y-m-d'), collect())->pluck('user_id');
 
-
             $busyEveryone = $busyIds->unique()->count();
-            //unused now but i dont want to refactor 
+            // unused now but i dont want to refactor
             if ($selectedDate->lt(today())) {
                 $eventBlockedReason = 'You can\'t create an event in the past.';
             } elseif ($busyEveryone > 0) {
@@ -225,8 +227,8 @@ class CalendarController extends Controller
             }
 
             $dayDetails = $members
-                ->filter(fn($m) => $selectedIds->contains($m->user_id))
-                ->map(fn($m) => [
+                ->filter(fn ($m) => $selectedIds->contains($m->user_id))
+                ->map(fn ($m) => [
                     'username' => $m->user->username,
                     'busy' => $busyIds->contains($m->user_id),
                 ])
