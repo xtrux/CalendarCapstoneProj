@@ -18,7 +18,7 @@ class SecurityHeaders
         $response = $next($request);
 
         $cdn = 'https://cdn.jsdelivr.net';     // Bootstrap CSS + JS
-        $fonts = 'https://fonts.bunny.net';    // Instrument Sans
+        
 
         // While `npm run dev` runs, Vite serves JS/CSS from its own server,
         // whose address is written to public/hot. Allow it only then.
@@ -33,8 +33,8 @@ class SecurityHeaders
             "default-src 'self'",
             "script-src 'self' $cdn $vite",
             // Inline style="" attributes and Livewire's <style> tag need this.
-            "style-src 'self' 'unsafe-inline' $cdn $fonts $vite",
-            "font-src 'self' $fonts data:",
+            "style-src 'self' 'unsafe-inline' $cdn  $vite",
+            "font-src 'self'  data:",
             "img-src 'self' data:",               // Bootstrap's icons are data: SVGs
             "connect-src 'self' $cdn $vite $viteSocket", // $cdn: lets DevTools load Bootstrap's source maps            "form-action 'self'",
             "frame-ancestors 'none'",
