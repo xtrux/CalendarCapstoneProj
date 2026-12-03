@@ -16,7 +16,7 @@ class AuthController extends Controller
     {
         $validated = $request->validate([
             'username' => 'required|string|unique:users,username',
-            'email' => 'required|string|email|max:255|unique:users',
+            'email' => 'required|string|email:rfc,filter|max:255|unique:users',
             'password' => 'required|min:8|regex:/[A-Z]/|confirmed',
         ]);
         $user = User::create([

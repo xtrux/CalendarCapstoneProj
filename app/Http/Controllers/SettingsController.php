@@ -31,7 +31,7 @@ class SettingsController extends Controller
     {
         $user = auth()->user();
         $validated = $request->validate([
-            'email' => "required|string|email|max:255|unique:users,email,{$user->id}",
+            'email' => "required|string|email:rfc,filter|max:255|unique:users,email,{$user->id}",
 
         ]);
         $user->update([

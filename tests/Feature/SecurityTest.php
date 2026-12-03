@@ -50,7 +50,7 @@ class SecurityTest extends TestCase
         $this->from('/login')->post('/login', [
             'email' => $user->email,
             'password' => "' OR '1'='1",
-        ])->assertSessionHasErrors('password');
+        ])->assertSessionHasErrors('email');// same response so attackers dont know 
 
         $this->assertGuest();
         $this->assertEquals(1, $user->fresh()->failed_login_attempts);
