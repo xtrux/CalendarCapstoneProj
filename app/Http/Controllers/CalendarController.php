@@ -115,8 +115,10 @@ class CalendarController extends Controller
             return 'allFree';
         } elseif ($busyCount == $memberCount) {
             return 'allBusy';
-        } else {
+        } elseif ($busyCount * 2 >= $memberCount) {
             return 'half';
+        } else {
+            return 'allFree';
         }
     }
 

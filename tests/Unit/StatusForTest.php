@@ -19,7 +19,7 @@ class StatusForTest extends TestCase
             'test case 17: nobody busy (0/4)' => [0, 4, 'allFree'],
             'test case 18: half busy (2/4)' => [2, 4, 'half'],
             'test case 19: everyone busy (4/4)' => [4, 4, 'allBusy'],
-            'one busy out of four' => [1, 4, 'half'],
+            'one busy out of four (under half)' => [1, 4, 'allFree'],
             'all but one busy' => [3, 4, 'half'],
             'one-person group, free' => [0, 1, 'allFree'],
             'one-person group, busy' => [1, 1, 'allBusy'],
